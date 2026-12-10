@@ -28,6 +28,11 @@ class Day37Test(unittest.TestCase):
             first = submission.json()
             first_id = first["review_id"]
             self.assertEqual(first["status"], "pending_human_review")
+            self.assertEqual(client.get(f"/reviews/{first_id}", headers=officer).status_code, 403)
+            preview = client.get(f"/reviews/{first_id}", headers=reviewer)
+            self.assertEqual(preview.status_code, 200)
+            self.assertEqual(preview.json()["original_recommendation"], first["original_recommendation"])
+
             self.assertEqual(store.graph.get_state(store.config(first_id)).next, ("await_review",))
             findings = first["preliminary_report"]["specialist_findings"]
             self.assertEqual(findings["evidence"]["missing"], ["close_up_damage_photos"])

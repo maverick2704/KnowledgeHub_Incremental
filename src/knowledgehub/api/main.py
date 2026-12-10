@@ -167,6 +167,14 @@ def submit_for_review(
     return review
 
 
+@app.get("/reviews/{review_id}")
+def read_review(review_id: str, role: str = Depends(require_reviewer)):
+    try:
+        return reviews.get(review_id)
+    except KeyError as error:
+        raise HTTPException(404, "Review request not found.") from error
+
+
 @app.post("/reviews/{review_id}/decision")
 def decide_review(review_id: str, decision: ReviewDecision, role: str = Depends(require_reviewer)):
     try:

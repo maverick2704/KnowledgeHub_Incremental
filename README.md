@@ -2,6 +2,26 @@
 
 KnowledgeHub is a motor claims assistant built one day at a time. Day 32 builds the searchable document collection used by the later lessons.
 
+## Run the Streamlit workspace
+
+Complete the Python setup and document ingestion below, then keep two terminals open in the project folder. Use the same virtual environment in both.
+
+Start FastAPI in the first terminal.
+
+```sh
+python -m uvicorn knowledgehub.api.main:app --app-dir src
+```
+
+Start Streamlit in the second terminal.
+
+```sh
+python -m streamlit run streamlit_app.py
+```
+
+Open **http://127.0.0.1:8501**. Try **Knowledge search** for a cited answer, or open **Claim assessment**, load **CLM-1004**, and run the assessment. Send it for review, switch to **Reviewer**, and open **Human review** to submit a decision and see the audit.
+
+The UI reads the two demo role keys from your local `.env`. They stay on the Python side of Streamlit. The local role switch is for the synthetic-data demo. If the API runs on a different port, set `KNOWLEDGEHUB_API_URL` in your local `.env` before launching the UI.
+
 ## Day 32 setup
 
 The project uses Python 3.10 or later. Select `.venv` as the Python interpreter and notebook kernel in VS Code.
@@ -50,7 +70,7 @@ Open the interactive API at `http://127.0.0.1:8000/docs` and authorize with a lo
 {"question":"Does third-party-only cover damage to the policyholder's own vehicle?"}
 ```
 
-The API defaults to hybrid search and accepts `retrieval_method` values `dense`, `bm25` and `hybrid`. You can also pass `source_types` (policy, sop, historical_claim), `top_k` and an optional `session_id`. The endpoint returns the answer, citations, retrieved chunks, and whether it abstained. It is served on localhost for the synthetic-data demo. This is the endpoint the Streamlit frontend can call.
+The API defaults to hybrid search and accepts `retrieval_method` values `dense`, `bm25` and `hybrid`. You can also pass `source_types` (policy, sop, historical_claim), `top_k` and an optional `session_id`. The endpoint returns the answer, citations, retrieved chunks, and whether it abstained. It is served on localhost for the synthetic-data demo. The Streamlit knowledge screen calls this endpoint.
 
 In `.env`, `GEMINI_ANSWER_MODEL=gemini-3.5-flash-lite` selects the model that writes answers and `GEMINI_EMBEDDING_MODEL=gemini-embedding-001` selects the model that creates vectors for ChromaDB. Copy these settings from `.env.example` if you created your `.env` earlier. [Gemini structured output guide](https://ai.google.dev/gemini-api/docs/structured-output)
 
@@ -167,7 +187,7 @@ Gemini requests time out after 15 seconds per attempt. Temporary failures receiv
 
 ## Day 40 | Release candidate walkthrough
 
-The FastAPI backend and its demo are ready for the synthetic-data project. The interactive docs at `http://127.0.0.1:8000/docs` let you exercise the workflow directly while you build your Streamlit frontend. Run the Day 32 setup and ingestion steps first. `GET /health` returns `ready` once the local index contains chunks.
+The FastAPI backend and its demo are ready for the synthetic-data project. Use the Streamlit workspace above or the interactive API docs at `http://127.0.0.1:8000/docs`. Run the Day 32 setup and ingestion steps first. `GET /health` returns `ready` once the local index contains chunks.
 
 ### Architecture
 
@@ -209,6 +229,7 @@ sequenceDiagram
 | `GET /claims/{claim_id}/assessment-stream` | Watch progress events. |
 | `POST /claims/{claim_id}/evidence-research` | Collect up to five role-filtered excerpts. |
 | `POST /claims/{claim_id}/submit-for-review` | Pause a review and get its ID. |
+| `GET /reviews/{review_id}` | Open the submitted assessment as a reviewer. |
 | `POST /reviews/{review_id}/decision` | Resume the review with a human decision. |
 | `GET /cases/{case_id}/audit` | Inspect the review timeline. |
 

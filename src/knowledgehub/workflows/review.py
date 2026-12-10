@@ -156,6 +156,12 @@ class ReviewStore:
                 self.review_by_key[key] = review_id
             return result["review_request"]
 
+    def get(self, review_id):
+        with self.lock:
+            if review_id not in self.case_by_review:
+                raise KeyError(review_id)
+            return self.graph.get_state(self.config(review_id)).values["review_request"]
+
     def decide(self, review_id, decision: ReviewDecision):
         with self.lock:
             if review_id not in self.case_by_review:
