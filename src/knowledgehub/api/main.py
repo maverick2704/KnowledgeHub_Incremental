@@ -12,7 +12,8 @@ from ..rag.answers import ask_question
 from ..retrieval.filters import ACCESS_BY_ROLE
 from ..tools.claims import get_claim_details
 from ..workflows.claim_assessment import assess_claim
-from .access import get_role
+from ..workflows.review import ReviewDecision, ReviewStore
+from .access import get_role, require_reviewer
 
 
 app = FastAPI(title="KnowledgeHub")
@@ -96,3 +97,34 @@ def preliminary_assessment(claim_id: str, role: str = Depends(get_role)):
     if report["status"] == "claim_not_found":
         return JSONResponse(status_code=404, content=report)
     return report
+
+
+reviews = ReviewStore()
+
+
+@app.post("/claims/{claim_id}/submit-for-review", status_code=201)
+def submit_for_review(claim_id: str, role: str = Depends(get_role)):
+    try:
+        review = reviews.submit(claim_id, role)
+    except ValidationError as error:
+        raise HTTPException(422, "Use a claim ID such as CLM-1004.") from error
+    if review["status"] == "claim_not_found":
+        return JSONResponse(status_code=404, content=review)
+    return review
+
+
+@app.post("/reviews/{review_id}/decision")
+def decide_review(review_id: str, decision: ReviewDecision, role: str = Depends(require_reviewer)):
+    try:
+        return reviews.decide(review_id, decision)
+    except KeyError as error:
+        raise HTTPException(404, "Review request not found.") from error
+    except RuntimeError as error:
+        raise HTTPException(409, str(error)) from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@app.get("/cases/{case_id}/audit")
+def case_audit(case_id: str, role: str = Depends(require_reviewer)):
+    return {"case_id": case_id, "events": reviews.audit(case_id)}

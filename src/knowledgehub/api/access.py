@@ -1,6 +1,6 @@
 from secrets import compare_digest
 
-from fastapi import HTTPException, Security
+from fastapi import Depends, HTTPException, Security
 from fastapi.security import APIKeyHeader
 
 from ..config.settings import get_setting
@@ -19,3 +19,9 @@ def get_role(key: str | None = Security(role_key_header)):
             if compare_digest(key.encode(), expected.encode()):
                 return role
     raise HTTPException(401, "Provide a valid KnowledgeHub role key.")
+
+
+def require_reviewer(role: str = Depends(get_role)):
+    if role != "claims_reviewer":
+        raise HTTPException(403, "A reviewer key is required.")
+    return role

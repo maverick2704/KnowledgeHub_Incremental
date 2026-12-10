@@ -122,3 +122,23 @@ With the corpus indexed, start FastAPI and authorize with a KnowledgeHub role ke
 LangGraph runs the Python tools in a fixed order. This endpoint uses the existing BM25 search with role filters to retrieve policy and SOP evidence and assembles the report from structured results. It can run without a live Gemini call once ingestion is complete. Each request keeps its workflow state in memory for the duration of the run. In the response, `trace` shows the steps, timings, and summaries. [LangGraph graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
 
 [Day 36 presentation notes](day_documentation/Day_36.pdf)
+
+## Day 37 | Send a claim for human review
+
+Keep the local API running while you submit and decide a review. In FastAPI, authorize with the officer key and run `POST /claims/CLM-1003/submit-for-review` without a request body. The policy and evidence findings appear under `preliminary_report.specialist_findings`. Copy the returned `review_id` while the status is `pending_human_review`.
+
+Switch authorization to the reviewer key and use `POST /reviews/{review_id}/decision`.
+
+```json
+{
+  "decision": "request_more_information",
+  "reviewer_id": "demo-reviewer",
+  "reason": "Close-up photos are needed."
+}
+```
+
+This example uses the missing items already listed on the report. You can also pass `missing_items`. Use `approve` to approve progression to the next internal step. Use `override` with a new `recommendation` and a `reason` of at least 10 characters to change the recommendation. The review record keeps the original recommendation and the reviewer's change.
+
+While authorized as a reviewer, open `GET /cases/CLM-1003/audit` to see both events and their timestamps. The role key authorizes the decision and `reviewer_id` is a demo audit label. This workflow uses an in-memory checkpoint, so run the demo in one API process. Restarting or reloading the API clears its review requests and audit events. [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
+
+[Day 37 presentation notes](day_documentation/Day_37.pdf)

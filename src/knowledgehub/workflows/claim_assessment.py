@@ -169,13 +169,22 @@ def build_graph():
 assessment_graph = build_graph()
 
 
-def assess_claim(claim_id: str, role: str):
+def run_assessment(claim_id: str, role: str):
     request = ClaimInput(claim_id=claim_id)
     if role not in ACCESS_BY_ROLE:
         raise ValueError("Unknown assessment role.")
-    state = assessment_graph.invoke({
+    return assessment_graph.invoke({
         "claim_id": request.claim_id, "role": role, "trace": [], "errors": [],
         "retrieved_evidence": [],
     }, config={"recursion_limit": 10})
-    report = state.get("preliminary_report", {"claim_id": request.claim_id, "status": state["status"]})
+
+
+
+def assessment_response(state: AssessmentState):
+    report = state.get("preliminary_report", {"claim_id": state["claim_id"], "status": state["status"]})
     return {**report, "errors": state["errors"], "trace": state["trace"]}
+
+
+
+def assess_claim(claim_id: str, role: str):
+    return assessment_response(run_assessment(claim_id, role))
