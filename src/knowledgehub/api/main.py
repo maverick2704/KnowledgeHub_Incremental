@@ -1,11 +1,14 @@
+from datetime import date
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from google.genai.errors import APIError
 from pydantic import BaseModel, Field, field_validator
 
 from ..ingestion.indexer import DATABASE, open_collection
 from ..rag.answers import ask_question
+from ..retrieval.filters import ACCESS_BY_ROLE
+from .access import get_role
 
 
 app = FastAPI(title="KnowledgeHub")
@@ -14,6 +17,9 @@ app = FastAPI(title="KnowledgeHub")
 class KnowledgeQuery(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     source_types: list[Literal["policy", "sop", "historical_claim"]] | None = None
+    department: str | None = None
+    version: str | None = None
+    as_of: date | None = None
     top_k: int = Field(default=8, ge=1, le=20)
     session_id: str | None = None  # Accepted for the API contract. No history is stored.
     retrieval_method: Literal["dense", "bm25", "hybrid"] = "hybrid"
@@ -25,15 +31,27 @@ class KnowledgeQuery(BaseModel):
 
 
 @app.post("/knowledge/query")
-def query_knowledge(request: KnowledgeQuery):
+def query_knowledge(request: KnowledgeQuery, role: str = Depends(get_role)):
     if not (DATABASE / "chroma.sqlite3").is_file():
         raise HTTPException(503, "Run Day 32 ingestion to create the knowledge base.")
     collection = open_collection()
     if not collection.count():
         raise HTTPException(503, "The knowledge base is empty. Run Day 32 ingestion.")
     try:
-        return ask_question(collection, request.question, request.source_types,
-                            request.top_k, request.retrieval_method)
+        filters = {
+            "access_levels": ACCESS_BY_ROLE[role],
+            "department": request.department,
+            "version": request.version,
+            "as_of": request.as_of.isoformat() if request.as_of else None,
+        }
+        answer = ask_question(
+            collection, request.question, request.source_types,
+            request.top_k, request.retrieval_method, **filters,
+        )
+        return {
+            **answer,
+            "applied_filters": {"role": role, "source_types": request.source_types, **filters},
+        }
     except APIError as error:
         raise HTTPException(502, f"Gemini request failed (status {error.code}).") from error
     except ValueError as error:

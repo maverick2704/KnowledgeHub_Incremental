@@ -74,6 +74,10 @@ def answer_from_chunks(question, chunks, method, generate=draft_answer):
     return {**response, "answer": draft.answer, "citations": citations, "abstained": False}
 
 
-def ask_question(collection, question, source_types=None, top_k=8, method="hybrid"):
-    rankings = search_rankings(collection, question, source_types, top_k, method=method)
+def ask_question(collection, question, source_types=None, top_k=8, method="hybrid",
+                 *, access_levels=None, department=None, version=None, as_of=None):
+    rankings = search_rankings(
+        collection, question, source_types, top_k, method=method,
+        access_levels=access_levels, department=department, version=version, as_of=as_of,
+    )
     return answer_from_chunks(question, rankings[method], method)

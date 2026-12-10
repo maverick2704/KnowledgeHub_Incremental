@@ -25,15 +25,15 @@ class Day33Test(unittest.TestCase):
                 documents=["Third-party-only excludes damage to your vehicle.", "Vehicle repair case."],
                 embeddings=[[1.0, 0.0], [0.0, 1.0]],
                 metadatas=[
-                    {"document_id": "POL-002", "source_type": "policy", "page": 1},
+                    {"document_id": "POL-002", "source_type": "policy", "page": 1, "access_level": "shared"},
                     {"document_id": "HIST-001", "source_type": "historical_claim", "page": 1},
                 ],
             )
 
-            def ask(store, question, source_types, top_k, method):
+            def ask(store, question, source_types, top_k, method, **filters):
                 rankings = search_rankings(
                     store, question, source_types, top_k,
-                    embed=lambda texts, task: [[1.0, 0.0]], method=method,
+                    embed=lambda texts, task: [[1.0, 0.0]], method=method, **filters,
                 )
                 for chunks in rankings.values():
                     self.assertEqual([chunk["chunk_id"] for chunk in chunks], [chunk_id])
@@ -46,10 +46,11 @@ class Day33Test(unittest.TestCase):
                     ),
                 )
 
-            with patch.object(api, "DATABASE", database), \
+            with patch("knowledgehub.api.access.get_setting", return_value="test-key"), \
+                 patch.object(api, "DATABASE", database), \
                  patch.object(api, "open_collection", return_value=collection), \
                  patch.object(api, "ask_question", side_effect=ask):
-                client = TestClient(api.app)
+                client = TestClient(api.app, headers={"X-KnowledgeHub-Key": "test-key"})
                 response = client.post("/knowledge/query", json={
                     "question": "Does third-party cover damage to my vehicle?",
                     "source_types": ["policy"],

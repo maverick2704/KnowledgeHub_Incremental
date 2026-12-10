@@ -4,6 +4,7 @@ from collections import defaultdict
 from rank_bm25 import BM25Okapi
 
 from ..ingestion.indexer import embed_texts
+from .filters import build_filter
 
 
 def tokenize(text):
@@ -60,8 +61,13 @@ def reciprocal_rank_fusion(rankings, limit):
 
 
 def search_rankings(collection, question, source_types=None, top_k=8,
-                    embed=embed_texts, method="hybrid"):
-    where = {"source_type": {"$in": source_types}} if source_types else None
+                    embed=embed_texts, method="hybrid", *, access_levels=None,
+                    department=None, version=None, as_of=None):
+    where, can_search = build_filter(
+        collection, source_types, access_levels, department, version, as_of,
+    )
+    if not can_search:
+        return {"dense": [], "bm25": [], "hybrid": []}
     chunks = read_chunks(collection.get(where=where, include=["documents", "metadatas"]))
     limit = min(top_k, len(chunks))
     dense = []

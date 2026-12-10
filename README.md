@@ -44,7 +44,7 @@ python -m pip install -r requirements.txt
 python -m uvicorn knowledgehub.api.main:app --app-dir src
 ```
 
-Open the interactive API at `http://127.0.0.1:8000/docs`. Try `POST /knowledge/query` with this body.
+Open the interactive API at `http://127.0.0.1:8000/docs` and authorize with a local role key from the Day 34 setup below. Try `POST /knowledge/query` with this body.
 
 ```json
 {"question":"Does third-party-only cover damage to the policyholder's own vehicle?"}
@@ -67,3 +67,26 @@ The first command measures BM25 directly on the PDFs without an API key or a Chr
 To judge faithfulness, compare each generated answer with its cited passages. Set the row's `faithful` field to `true` when its claims are supported or `false` when they aren't. Leave it as `null` for rows you aren't grading. Run `python scripts/evaluate_day_33.py --review storage/day_33_evaluation.json` to summarize the reviewed rows.
 
 [Day 33 presentation notes](day_documentation/Day_33.pdf)
+
+## Day 34 | Filter documents by role
+
+Use a local role key to open the Day 33 endpoint. The Gemini key is still used by the backend to call Gemini. The two KnowledgeHub keys identify which role is calling the API.
+
+- `KNOWLEDGEHUB_CLAIMS_OFFICER_KEY` can read shared and officer documents.
+- `KNOWLEDGEHUB_CLAIMS_REVIEWER_KEY` can also read reviewer documents, including historical claims.
+
+For a fresh setup, add two different secret values to these entries in your local `.env`. In FastAPI's interactive docs, click **Authorize**, enter the role key, and run `POST /knowledge/query`. In Streamlit, send it in the `X-KnowledgeHub-Key` request header from Python. Missing or invalid keys receive a 401 response.
+
+```json
+{
+  "question": "What does the comprehensive policy cover?",
+  "source_types": ["policy"],
+  "department": "motor_claims",
+  "version": "1.0",
+  "as_of": "2026-12-09"
+}
+```
+
+The extra filters are optional and work together. The `as_of` date includes documents effective on or before that date. The result shows `applied_filters` so you can see what was used. Each question is searched independently.
+
+[Day 34 presentation notes](day_documentation/Day_34.pdf)
