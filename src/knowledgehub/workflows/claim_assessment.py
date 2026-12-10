@@ -6,7 +6,7 @@ from langgraph.graph import END, START, StateGraph
 
 from ..ingestion.indexer import DATABASE, open_collection
 from ..retrieval.filters import ACCESS_BY_ROLE
-from ..retrieval.search import search_rankings
+from ..retrieval.evidence import cite_passage, search_claim_evidence
 from ..tools.claims import get_claim_details
 from ..tools.estimates import calculate_repair_estimate
 from ..tools.policy import lookup_policy_coverage
@@ -50,22 +50,9 @@ def retrieve_evidence(state: AssessmentState):
     if not collection.count():
         return missing_index(state)
 
-    claim = state["claim"]
-    damage = claim["damage_type"].replace("_", " ")
-    scope = ACCESS_BY_ROLE[state["role"]]
-    policy_ids = list(dict.fromkeys(
-        clause.split(" ", 1)[0] for clause in state["policy_result"].get("applicable_clauses", [])
-    ))
-    policy_query = f"motor policy coverage {damage} {state['policy_result'].get('reason', '')}"
-    sop_query = f"required claim evidence {damage} {' '.join(claim['evidence_missing'])}".replace("_", " ")
-    policy_matches = search_rankings(
-        collection, policy_query, ["policy"], 2, method="bm25",
-        access_levels=scope, document_ids=policy_ids,
-    )["bm25"]
-    sop_matches = search_rankings(
-        collection, sop_query, ["sop"], 2, method="bm25", access_levels=scope,
-    )["bm25"]
-    evidence = policy_matches + sop_matches
+    evidence = search_claim_evidence(
+        collection, state["claim"], state["policy_result"], ACCESS_BY_ROLE[state["role"]],
+    )
     return {"retrieved_evidence": evidence, "step_summary": f"Found {len(evidence)} allowed passages."}
 
 
@@ -89,14 +76,7 @@ def prepare_assessment(state: AssessmentState):
     policy = state["policy_result"]
     required = [item for item in claim["evidence_missing"] if not item.endswith("_if_required")]
     conditional = [item for item in claim["evidence_missing"] if item.endswith("_if_required")]
-    citations = [
-        {"chunk_id": chunk["chunk_id"], **{
-            field: chunk["metadata"][field]
-            for field in ("document_id", "title", "source_type", "page", "section")
-            if field in chunk["metadata"]
-        }}
-        for chunk in state["retrieved_evidence"]
-    ]
+    citations = [cite_passage(chunk) for chunk in state["retrieved_evidence"]]
     report = {
         "claim_id": claim["claim_id"],
         "claim_status": claim["claim_status"],

@@ -142,3 +142,15 @@ This example uses the missing items already listed on the report. You can also p
 While authorized as a reviewer, open `GET /cases/CLM-1003/audit` to see both events and their timestamps. The role key authorizes the decision and `reviewer_id` is a demo audit label. This workflow uses an in-memory checkpoint, so run the demo in one API process. Restarting or reloading the API clears its review requests and audit events. [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
 
 [Day 37 presentation notes](day_documentation/Day_37.pdf)
+
+## Day 38 | Collect evidence for one claim
+
+In FastAPI, authorize with a KnowledgeHub role key and open `POST /claims/{claim_id}/evidence-research`. Enter `CLM-1004` and click **Execute**. There is no request body.
+
+- `findings` lists the claim facts and coverage check, each with its source record or rule.
+- `evidence` contains up to five policy and procedure passages, each with a document ID, page, and excerpt.
+- `tool_calls` shows what ran. A normal request uses three calls, and the workflow has a five-call cap. An unknown claim stops after the lookup and returns 404.
+
+The workflow reuses the Day 36 role-filtered BM25 evidence search. It checks coverage before searching so the applicable policy clauses can direct the search. The research uses the local corpus and structured claim data.
+
+[Day 38 presentation notes](day_documentation/Day_38.pdf)
