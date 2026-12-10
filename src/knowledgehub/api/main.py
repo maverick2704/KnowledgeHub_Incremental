@@ -1,4 +1,8 @@
 from datetime import date
+import json
+import logging
+from time import perf_counter
+from uuid import uuid4
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -8,6 +12,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from ..agents.claims_assistant import review_claim
 from ..ingestion.indexer import DATABASE, open_collection
+from ..services.observability import request_id_context
 from ..services.reliability import DatabaseTimeout, GeminiUnavailable, read_database
 from ..rag.answers import ask_question
 from ..retrieval.filters import ACCESS_BY_ROLE
@@ -20,6 +25,41 @@ from .access import get_role, require_reviewer
 
 
 app = FastAPI(title="KnowledgeHub")
+request_log = logging.getLogger("uvicorn.error.knowledgehub")
+
+
+@app.middleware("http")
+async def log_request(request: Request, call_next):
+    request_id = str(uuid4())
+    token = request_id_context.set(request_id)
+    started = perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        request_id_context.reset(token)
+        route = request.scope.get("route")
+        request_log.info(json.dumps({
+            "request_id": request_id,
+            "method": request.method,
+            "route": getattr(route, "path", None),
+            "status": status,
+            "duration_ms": round((perf_counter() - started) * 1000, 2),
+        }))
+
+
+@app.get("/health")
+def health():
+    indexed = (DATABASE / "chroma.sqlite3").is_file()
+    if indexed:
+        indexed = bool(read_database(open_collection().count))
+    return JSONResponse(
+        status_code=200 if indexed else 503,
+        content={"status": "ready" if indexed else "needs_ingestion"},
+    )
 
 
 @app.exception_handler(DatabaseTimeout)

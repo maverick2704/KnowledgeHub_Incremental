@@ -164,3 +164,76 @@ To test duplicate protection, submit the same claim twice through `POST /claims/
 Gemini requests time out after 15 seconds per attempt. Temporary failures receive up to two retries with short backoff. Local Chroma reads have a five-second wait limit. If answer generation is unavailable, the knowledge endpoint still returns the allowed citations. When embeddings are also unavailable, it uses BM25 to find those passages. [Google GenAI SDK timeout options](https://googleapis.github.io/python-genai/genai.html)
 
 [Day 39 presentation notes](day_documentation/Day_39.pdf)
+
+## Day 40 | Release candidate walkthrough
+
+The FastAPI backend and its demo are ready for the synthetic-data project. The interactive docs at `http://127.0.0.1:8000/docs` let you exercise the workflow directly while you build your Streamlit frontend. Run the Day 32 setup and ingestion steps first. `GET /health` returns `ready` once the local index contains chunks.
+
+### Architecture
+
+```mermaid
+flowchart LR
+    User["Officer / reviewer"] --> API["FastAPI and role keys"]
+    API --> Search["Knowledge search"]
+    API --> Graph["LangGraph assessment and human review"]
+    Search --> Chroma["ChromaDB"]
+    Search --> Gemini["Gemini answers"]
+    Graph --> Search
+    Graph --> Tools["Python claim, coverage and estimate tools"]
+    Tools --> Data["Synthetic JSON records"]
+    Graph --> Review["In-memory review and audit"]
+```
+
+```mermaid
+sequenceDiagram
+    actor Officer
+    participant API as KnowledgeHub
+    actor Reviewer
+    Officer->>API: Open CLM-1004
+    Officer->>API: Submit for review
+    API->>API: Check coverage, retrieve evidence, calculate estimate
+    API-->>Officer: Show specialist findings and pause with review ID
+    Reviewer->>API: Override recommendation with a reason
+    API->>API: Resume review and record both recommendations
+    Reviewer->>API: Open the case audit
+    API-->>Reviewer: Show submission and decision
+```
+
+| Endpoint | What to try |
+| --- | --- |
+| `GET /health` | Verify the knowledge base is ready. |
+| `POST /knowledge/query` | Ask a policy or procedure question and inspect citations. |
+| `GET /claims/{claim_id}` | Open the stored synthetic claim. |
+| `POST /claims/assistant` | Ask Gemini to use the claim, coverage, and estimate tools. |
+| `POST /claims/{claim_id}/preliminary-assessment` | Run the fixed LangGraph workflow. |
+| `GET /claims/{claim_id}/assessment-stream` | Watch progress events. |
+| `POST /claims/{claim_id}/evidence-research` | Collect up to five role-filtered excerpts. |
+| `POST /claims/{claim_id}/submit-for-review` | Pause a review and get its ID. |
+| `POST /reviews/{review_id}/decision` | Resume the review with a human decision. |
+| `GET /cases/{case_id}/audit` | Inspect the review timeline. |
+
+### Present it in about 10 minutes
+
+1. Show the 19-document index using `python scripts/ingest_all.py --verify`.
+2. Ask a policy question and show its citations. Try one unanswerable question and show abstention if Gemini is available.
+3. Open `CLM-1004`. Show the coverage outcome, cited policy and SOP passages, and INR 29,500 estimate.
+4. Submit the claim as an officer. Switch to the reviewer key, override the recommendation with a reason, and show both recommendations in the audit.
+5. Show a progress stream and the Day 40 evaluation baseline.
+
+Run the same officer-to-reviewer scenario automatically with `python scripts/demo_day_40.py`. Run regressions with `python -m unittest discover -s tests -v`.
+
+### Reproduce the evaluation
+
+```sh
+python scripts/evaluate_day_33.py --answers --answer-method hybrid --output storage/day_40_evaluation.json --compare data/evaluation/day_40_baseline.json
+```
+
+Use `--retry-unavailable storage/day_40_evaluation.json` with `--output storage/day_40_evaluation.json` to retry only answers that could not be generated. Retrieval and answer scores are reported separately. Review faithfulness and relevance by comparing the generated answer to the question and cited passages, then fill in `faithful` and `relevant` and run `--review storage/day_40_evaluation.json` with the same output path. The scorecard excludes unavailable answers from answer-quality averages.
+
+[Day 40 baseline](data/evaluation/day_40_baseline.json) · [Day 40 presentation notes](day_documentation/Day_40.pdf)
+
+### Local index care
+
+Use one API process for the demo. Review checkpoints and audit events clear on restart. The role keys are shared demo credentials and the reviewer ID in a decision is a demo label. The workflow always requires a human decision for claim progression. API logs include request IDs, status and timing.
+
+For a local Chroma backup, stop the API and copy the whole `storage/chroma_db/` directory. To rebuild after changing the embedding model or source corpus, stop the API, move that directory to a backup location, and run `python scripts/ingest_all.py` and then `python scripts/ingest_all.py --verify`. To retire synthetic data, remove its PDFs and metadata and rebuild the index. Clear its older index backups when you no longer need them. All generated reports and index files under `storage/` stay out of Git.

@@ -1,0 +1,713 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/PageMode /UseNone
+/Pages 2 0 R
+/Type /Catalog
+>>
+endobj
+2 0 obj
+<<
+/Count 2
+/Kids [ 3 0 R 9 0 R ]
+/Type /Pages
+>>
+endobj
+3 0 obj
+<<
+/Contents 4 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Parent 2 0 R
+/Resources <<
+/Font 5 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+>>
+endobj
+4 0 obj
+<<
+/Length 3640
+>>
+stream
+1 0 0 1 0 0 cm
+BT
+/F1 12 Tf
+14.4 TL
+ET
+q
+1 0 0 1 78 745.8898 cm
+q
+0.145098 0.388235 0.356863 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 14 Tf
+18 TL
+(KNOWLEDGEHUB \057 DAY 40) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 717.8898 cm
+q
+0.090196 0.2 0.290196 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 18 Tf
+22 TL
+(From a claim to an audited review) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 687.8898 cm
+q
+0.145098 0.388235 0.356863 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 14 Tf
+18 TL
+(What the app does) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 651.8898 cm
+q
+0 0 0 rg
+BT
+1 0 0 1 0 19 Tm
+/F1 11 Tf
+15 TL
+(You are a claims officer\056 You can look up a synthetic case\054 ask questions about the policy) Tj
+T*
+(or procedure\054 and send a preliminary assessment to a human reviewer\056) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 621.8898 cm
+q
+0.145098 0.388235 0.356863 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 14 Tf
+18 TL
+(What sits where) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 77.6378 471.8898 cm
+q
+0.090196 0.2 0.290196 rg
+n
+0 144 440 -24 re
+f*
+0.92549 0.956863 0.94902 rg
+n
+0 120 440 -24 re
+f*
+1 1 1 rg
+n
+0 96 440 -24 re
+f*
+0.92549 0.956863 0.94902 rg
+n
+0 72 440 -24 re
+f*
+1 1 1 rg
+n
+0 48 440 -24 re
+f*
+0.92549 0.956863 0.94902 rg
+n
+0 24 440 -24 re
+f*
+1 1 1 rg
+BT
+/F1 10 Tf
+12 TL
+ET
+BT
+1 0 0 1 6 128 Tm
+(Component) Tj
+T*
+ET
+BT
+1 0 0 1 141 128 Tm
+(Job) Tj
+T*
+ET
+0 0 0 rg
+BT
+1 0 0 1 6 104 Tm
+(FastAPI) Tj
+T*
+ET
+BT
+1 0 0 1 141 104 Tm
+(Receives requests and checks officer or reviewer keys\056) Tj
+T*
+ET
+BT
+1 0 0 1 6 80 Tm
+(ChromaDB and BM25) Tj
+T*
+ET
+BT
+1 0 0 1 141 80 Tm
+(Search 19 PDFs while preserving source citations\056) Tj
+T*
+ET
+BT
+1 0 0 1 6 56 Tm
+(Gemini) Tj
+T*
+ET
+BT
+1 0 0 1 141 56 Tm
+(Explains evidence and requests existing tools when needed\056) Tj
+T*
+ET
+BT
+1 0 0 1 6 32 Tm
+(Python tools) Tj
+T*
+ET
+BT
+1 0 0 1 141 32 Tm
+(Look up claim facts\054 check rules\054 and calculate estimates\056) Tj
+T*
+ET
+BT
+1 0 0 1 6 8 Tm
+(LangGraph) Tj
+T*
+ET
+BT
+1 0 0 1 141 8 Tm
+(Runs the assessment and pauses for the human decision\056) Tj
+T*
+ET
+q
+Q
+Q
+Q
+q
+1 0 0 1 78 441.8898 cm
+q
+0.145098 0.388235 0.356863 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 14 Tf
+18 TL
+(The journey through the app) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 390.8898 cm
+q
+BT
+1 0 0 1 0 34 Tm
+15 TL
+/F2 11 Tf
+0 0 0 rg
+(Officer opens claim) Tj
+/F1 11 Tf
+( ) Tj
+/F3 11 Tf
+15 TL
+(\256) Tj
+/F1 11 Tf
+15 TL
+( ) Tj
+/F2 11 Tf
+(Python checks facts and coverage) Tj
+/F1 11 Tf
+( ) Tj
+/F3 11 Tf
+15 TL
+(\256) Tj
+/F1 11 Tf
+15 TL
+( ) Tj
+/F2 11 Tf
+(Search supplies) Tj
+T*
+(evidence) Tj
+/F1 11 Tf
+( ) Tj
+/F3 11 Tf
+15 TL
+(\256) Tj
+/F1 11 Tf
+15 TL
+( ) Tj
+/F2 11 Tf
+(LangGraph prepares the report) Tj
+/F1 11 Tf
+( ) Tj
+/F3 11 Tf
+15 TL
+(\256) Tj
+/F1 11 Tf
+15 TL
+( ) Tj
+/F2 11 Tf
+(Reviewer decides) Tj
+/F1 11 Tf
+( ) Tj
+/F3 11 Tf
+15 TL
+(\256) Tj
+/F1 11 Tf
+15 TL
+( ) Tj
+/F2 11 Tf
+(Audit shows the) Tj
+T*
+(result\056) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 360.8898 cm
+q
+0.145098 0.388235 0.356863 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 14 Tf
+18 TL
+(What was added on Day 40) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 309.8898 cm
+q
+0 0 0 rg
+BT
+1 0 0 1 0 34 Tm
+/F1 11 Tf
+15 TL
+(Added the health check\054 request IDs\054 regression cases\054 and a repeatable) Tj
+T*
+(release demo\056 The README includes architecture and sequence diagrams\054 the endpoint) Tj
+T*
+(list\054 and the steps to back up or rebuild ChromaDB\056) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 279.8898 cm
+q
+0.145098 0.388235 0.356863 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 14 Tf
+18 TL
+(Demo boundaries) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 228.8898 cm
+q
+0 0 0 rg
+BT
+1 0 0 1 0 34 Tm
+/F1 11 Tf
+15 TL
+(This release uses synthetic data\054 shared demo role keys\054 and an in\055memory review) Tj
+T*
+-0.022724 Tw
+(record\056 Restarting the API clears reviews and audit events\056 The interactive API is available) Tj
+T*
+0 Tw
+(now and can be connected to your own Streamlit frontend\056) Tj
+T*
+ET
+Q
+Q
+
+endstream
+endobj
+5 0 obj
+<<
+/F1 6 0 R
+/F2 7 0 R
+/F3 8 0 R
+>>
+endobj
+6 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Name /F1
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+7 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Name /F2
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+8 0 obj
+<<
+/BaseFont /Symbol
+/Name /F3
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+9 0 obj
+<<
+/Contents 10 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Parent 2 0 R
+/Resources <<
+/Font 5 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+>>
+endobj
+10 0 obj
+<<
+/Length 3420
+>>
+stream
+1 0 0 1 0 0 cm
+BT
+/F1 12 Tf
+14.4 TL
+ET
+q
+1 0 0 1 78 741.8898 cm
+q
+0.090196 0.2 0.290196 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 18 Tf
+22 TL
+(Results and final demo) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 711.8898 cm
+q
+0.145098 0.388235 0.356863 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 14 Tf
+18 TL
+(Retrieval results across the 20\055question set) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 77.6378 609.8898 cm
+q
+0.090196 0.2 0.290196 rg
+n
+0 96 440 -24 re
+f*
+0.92549 0.956863 0.94902 rg
+n
+0 72 440 -24 re
+f*
+1 1 1 rg
+n
+0 48 440 -24 re
+f*
+0.92549 0.956863 0.94902 rg
+n
+0 24 440 -24 re
+f*
+1 1 1 rg
+BT
+/F1 10 Tf
+12 TL
+ET
+BT
+1 0 0 1 6 80 Tm
+(Search method) Tj
+T*
+ET
+BT
+1 0 0 1 186 80 Tm
+(Recall\1005) Tj
+T*
+ET
+BT
+1 0 0 1 316 80 Tm
+(MRR) Tj
+T*
+ET
+0 0 0 rg
+BT
+1 0 0 1 6 56 Tm
+(Dense) Tj
+T*
+ET
+BT
+1 0 0 1 186 56 Tm
+(100\0560\045) Tj
+T*
+ET
+BT
+1 0 0 1 316 56 Tm
+(0\056861) Tj
+T*
+ET
+BT
+1 0 0 1 6 32 Tm
+(BM25) Tj
+T*
+ET
+BT
+1 0 0 1 186 32 Tm
+(94\0564\045) Tj
+T*
+ET
+BT
+1 0 0 1 316 32 Tm
+(0\056880) Tj
+T*
+ET
+BT
+1 0 0 1 6 8 Tm
+(Hybrid) Tj
+T*
+ET
+BT
+1 0 0 1 186 8 Tm
+(94\0564\045) Tj
+T*
+ET
+BT
+1 0 0 1 316 8 Tm
+(0\056944) Tj
+T*
+ET
+q
+Q
+Q
+Q
+q
+1 0 0 1 78 579.8898 cm
+q
+0 0 0 rg
+BT
+1 0 0 1 0 19 Tm
+/F1 11 Tf
+15 TL
+(Recall\1005 asks how many expected sources appeared in the first five chunks on) Tj
+T*
+(answerable questions\056 MRR rewards finding the first expected source near the top\056) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 549.8898 cm
+q
+0.145098 0.388235 0.356863 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 14 Tf
+18 TL
+(Live hybrid answer results) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 483.8898 cm
+q
+0 0 0 rg
+BT
+1 0 0 1 0 49 Tm
+/F1 11 Tf
+15 TL
+(All 18 substantive answers cited passages supplied to Gemini\056 Both deliberately) Tj
+T*
+(unanswerable questions returned an abstention\056 The review found all 18 substantive) Tj
+T*
+(answers faithful to the cited passages and 17 relevant to the question\056 The) Tj
+T*
+(missing\055document answer omitted the pending\055documents status and audit step\056) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 453.8898 cm
+q
+0.145098 0.388235 0.356863 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 14 Tf
+18 TL
+(Backend checks) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 402.8898 cm
+q
+0 0 0 rg
+BT
+1 0 0 1 0 34 Tm
+/F1 11 Tf
+15 TL
+(All 20 automated tests passed\054 including ten tool cases\054 eight workflow routes\054 three) Tj
+T*
+-0.126367 Tw
+(review outcomes\054 and five reliability checks\056 The project dependencies and tests were also) Tj
+T*
+0 Tw
+(checked in a fresh Python environment\056) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 372.8898 cm
+q
+0.145098 0.388235 0.356863 rg
+BT
+1 0 0 1 0 4 Tm
+/F2 14 Tf
+18 TL
+(Present the CLM\0551004 demo) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 336.8898 cm
+q
+0 0 0 rg
+BT
+1 0 0 1 0 19 Tm
+/F1 11 Tf
+15 TL
+(1\056 As an officer\054 open CLM\0551004\056 Show its under\055review status\054 needs\055review coverage) Tj
+T*
+(result\054 cited evidence and INR 29\054500 indicative estimate\056) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 312.8898 cm
+q
+0 0 0 rg
+BT
+1 0 0 1 0 4 Tm
+/F1 11 Tf
+15 TL
+(2\056 Submit for review\056 Show the specialist findings and the pending review ID\056) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 273.8898 cm
+q
+0 0 0 rg
+BT
+1 0 0 1 0 19 Tm
+/F1 11 Tf
+15 TL
+(3\056 As a reviewer\054 override the recommendation with a reason\056 Open the audit to show) Tj
+T*
+(submission\054 decision\054 and the original recommendation\056) Tj
+T*
+ET
+Q
+Q
+q
+1 0 0 1 78 234.8898 cm
+q
+0 0 0 rg
+BT
+1 0 0 1 0 19 Tm
+/F1 11 Tf
+15 TL
+(4\056 Show the progress stream and the evaluation table to explain how the app surfaces) Tj
+T*
+(failures and checks retrieval quality\056) Tj
+T*
+ET
+Q
+Q
+
+endstream
+endobj
+11 0 obj
+<<
+/Author (KnowledgeHub)
+/CreationDate (D\07220261210173458\05300\04700\047)
+/Creator (\050unspecified\051)
+/Keywords ()
+/ModDate (D\07220261210173458\05300\04700\047)
+/Producer (ReportLab PDF Library \055 \050opensource\051)
+/Subject (\050unspecified\051)
+/Title (KnowledgeHub Day 40)
+/Trapped /False
+>>
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000015 00000 n 
+0000000083 00000 n 
+0000000148 00000 n 
+0000000347 00000 n 
+0000004039 00000 n 
+0000004090 00000 n 
+0000004197 00000 n 
+0000004309 00000 n 
+0000004386 00000 n 
+0000004586 00000 n 
+0000008059 00000 n 
+trailer
+<<
+/Size 12
+/Root 1 0 R
+/Info 11 0 R
+/ID [ <fa36b36f26a8fda9efd1073d9bc52d6b> <fa36b36f26a8fda9efd1073d9bc52d6b> ]
+>>
+startxref
+8381
+%%EOF

@@ -1,3 +1,4 @@
+import json
 import logging
 import re
 from time import perf_counter
@@ -7,6 +8,7 @@ from google.genai import types
 from pydantic import ValidationError
 
 from ..config.settings import get_setting
+from ..services.observability import request_id_context
 from ..services.reliability import call_gemini, gemini_http_options
 from ..tools.claims import get_claim_details
 from ..tools.estimates import calculate_repair_estimate
@@ -69,11 +71,14 @@ def execute_tool(call, claim_id, claim):
                       "message": "Use the claim ID and fields from the claim lookup."}
         else:
             result = function(**arguments)
-    logger.info(
-        "tool=%s arguments=%s status=%s duration_ms=%.1f error_code=%s",
-        call.name, arguments, "ok" if result["ok"] else "error",
-        (perf_counter() - start) * 1000, result.get("error_code"),
-    )
+    logger.info(json.dumps({
+        "request_id": request_id_context.get(),
+        "tool": call.name,
+        "arguments": arguments,
+        "status": "ok" if result["ok"] else "error",
+        "duration_ms": round((perf_counter() - start) * 1000, 2),
+        "error_code": result.get("error_code"),
+    }))
     return result
 
 

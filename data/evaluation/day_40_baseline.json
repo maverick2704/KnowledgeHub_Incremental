@@ -1,0 +1,467 @@
+{
+  "question_count": 20,
+  "answerable_count": 18,
+  "method_for_live_answers": "hybrid",
+  "review_method": "Faithfulness and relevance were reviewed against cited excerpts and the question on the 18 substantive answers. Abstentions were scored separately.",
+  "summary": {
+    "dense": {
+      "Recall@5": 1.0,
+      "MRR": 0.861,
+      "citation_valid": null,
+      "abstention_correct": null,
+      "faithful": null,
+      "relevant": null,
+      "generation_available": null
+    },
+    "bm25": {
+      "Recall@5": 0.944,
+      "MRR": 0.88,
+      "citation_valid": null,
+      "abstention_correct": null,
+      "faithful": null,
+      "relevant": null,
+      "generation_available": null
+    },
+    "hybrid": {
+      "Recall@5": 0.944,
+      "MRR": 0.944,
+      "citation_valid": 1,
+      "abstention_correct": 1,
+      "faithful": 1,
+      "relevant": 0.944,
+      "generation_available": 1
+    }
+  },
+  "tool_regression": {
+    "passed": 10,
+    "total": 10
+  },
+  "graph_route_regression": {
+    "passed": 8,
+    "total": 8
+  },
+  "review_branches": {
+    "passed": 3,
+    "total": 3
+  },
+  "reliability_cases": {
+    "passed": 5,
+    "total": 5
+  },
+  "unittest": {
+    "passed": 20,
+    "total": 20
+  },
+  "integrated_demo": {
+    "claim_id": "CLM-1004",
+    "coverage": "needs_review",
+    "estimate_inr": 29500,
+    "review": "recommendation_overridden",
+    "audit_events": 2
+  },
+  "review_notes": {
+    "Q10": "The response gave follow-up steps but omitted the expected pending-documents status and audit step.",
+    "availability": "Twelve answers were available on the first pass. Retrying only the unavailable cases completed all twenty."
+  },
+  "hybrid_answers": [
+    {
+      "id": "Q01",
+      "answer": "According to the New Claim Registration Checklist (SOP-001), the required information for registering a new motor claim includes: claim notification, policy number, incident date and approximate time, vehicle registration, claimant contact details, incident location, damage description, and available photographs.",
+      "citations": [
+        {
+          "chunk_id": "SOP-001-chunk-0",
+          "document_id": "SOP-001",
+          "title": "New Claim Registration Checklist",
+          "source_type": "sop",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q02",
+      "answer": "According to the accident evidence and photograph requirements, the required photographs for initial assessment of accidental motor damage are: front, rear, left, and right vehicle photographs (where available), and close-up photographs of each damaged area together with a wider view showing the vehicle context.",
+      "citations": [
+        {
+          "chunk_id": "SOP-002-chunk-0",
+          "document_id": "SOP-002",
+          "title": "Accident Evidence and Photograph Requirements",
+          "source_type": "sop",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q03",
+      "answer": "The provided documents do not list specific documents that must be collected before a surveyor is assigned. Instead, the pre-assignment checks under the operating procedure include confirming that the claim ID and policy lookup result are available, checking the incident date against the policy period, reviewing available photographs and the damage description, confirming claimant availability and the preferred inspection location, and identifying whether specialist inspection is required.",
+      "citations": [
+        {
+          "chunk_id": "SOP-003-chunk-0",
+          "document_id": "SOP-003",
+          "title": "Surveyor Assignment and Inspection",
+          "source_type": "sop",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q04",
+      "answer": "No, a third-party-only policy does not provide own-damage cover for damage to the policyholder's own vehicle.",
+      "citations": [
+        {
+          "chunk_id": "POL-002-chunk-0",
+          "document_id": "POL-002",
+          "title": "Third-Party Only Motor Policy",
+          "source_type": "policy",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q05",
+      "answer": "Accidental front bumper damage may fall within accidental own-damage cover under a comprehensive motor policy when the event is sudden, unintended, and occurs during the period of insurance, subject to inspection, policy conditions, and exclusions. Under the Own-Damage Coverage Endorsement, collision damage to bumper assemblies may be considered where caused by a sudden external event, with the final admissible amount determined after inspection and application of policy terms.",
+      "citations": [
+        {
+          "chunk_id": "POL-001-chunk-0",
+          "document_id": "POL-001",
+          "title": "Comprehensive Motor Policy",
+          "source_type": "policy",
+          "page": 1
+        },
+        {
+          "chunk_id": "POL-003-chunk-0",
+          "document_id": "POL-003",
+          "title": "Own-Damage Coverage Endorsement",
+          "source_type": "policy",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q06",
+      "answer": "The sample policies treat wear and tear by excluding it from coverage. Specifically, wear and tear (along with gradual deterioration and pre-existing damage) is not considered an accidental event under the own-damage coverage endorsement, and normal wear and tear is listed as excluded under the comprehensive motor policy.",
+      "citations": [
+        {
+          "chunk_id": "POL-003-chunk-0",
+          "document_id": "POL-003",
+          "title": "Own-Damage Coverage Endorsement",
+          "source_type": "policy",
+          "page": 1
+        },
+        {
+          "chunk_id": "POL-001-chunk-1",
+          "document_id": "POL-001",
+          "title": "Comprehensive Motor Policy",
+          "source_type": "policy",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q07",
+      "answer": "An incident occurring after the policy expiry date falls outside the recorded policy period.",
+      "citations": [
+        {
+          "chunk_id": "POL-006-chunk-0",
+          "document_id": "POL-006",
+          "title": "Policy Period, Renewal and Cancellation Rules",
+          "source_type": "policy",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q08",
+      "answer": "For a theft claim, the required documents and evidence include an incident report, vehicle ownership information, a police report or authority acknowledgement, keys information where available, and vehicle registration. Additionally, a police report is required for theft as per policy provisions.",
+      "citations": [
+        {
+          "chunk_id": "POL-004-chunk-0",
+          "document_id": "POL-004",
+          "title": "Theft and Fire Coverage Wording",
+          "source_type": "policy",
+          "page": 1
+        },
+        {
+          "chunk_id": "POL-001-chunk-2",
+          "document_id": "POL-001",
+          "title": "Comprehensive Motor Policy",
+          "source_type": "policy",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q09",
+      "answer": "The standard own-damage deductible is INR 2,000 per claim, and the depreciation for eligible replaced plastic parts is 10 percent.",
+      "citations": [
+        {
+          "chunk_id": "POL-005-chunk-0",
+          "document_id": "POL-005",
+          "title": "Deductibles, Limits and Depreciation Schedule",
+          "source_type": "policy",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q10",
+      "answer": "For theft, a missing vehicle report without an authority reference requires additional information before assessment can proceed. During surveyor assignment, if evidence is missing, record the missing items and request follow-up. During accident evidence and photograph requirements processing, record missing or unusable evidence, and request additional photographs when damage location or severity cannot be understood, or arrange physical inspection where photographs are insufficient or inspection is required.",
+      "citations": [
+        {
+          "chunk_id": "POL-004-chunk-0",
+          "document_id": "POL-004",
+          "title": "Theft and Fire Coverage Wording",
+          "source_type": "policy",
+          "page": 1
+        },
+        {
+          "chunk_id": "SOP-003-chunk-0",
+          "document_id": "SOP-003",
+          "title": "Surveyor Assignment and Inspection",
+          "source_type": "sop",
+          "page": 1
+        },
+        {
+          "chunk_id": "SOP-002-chunk-0",
+          "document_id": "SOP-002",
+          "title": "Accident Evidence and Photograph Requirements",
+          "source_type": "sop",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": false,
+      "generation_available": true
+    },
+    {
+      "id": "Q11",
+      "answer": "The steps for validating a repair estimate are: 1. Confirm that vehicle type, damage type and severity are present. 2. Generate line items using the approved repair rate card. 3. Check that part quantities and labour hours are non-negative. 4. Apply depreciation and deductible rules only when the applicable policy schedule is available. 5. Record assumptions, exclusions and whether the estimate is preliminary.",
+      "citations": [
+        {
+          "chunk_id": "SOP-004-chunk-0",
+          "document_id": "SOP-004",
+          "title": "Repair Estimate Validation",
+          "source_type": "sop",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q12",
+      "answer": "In historical case HIST-001, photographs showed front impact, and a surveyor inspection was requested before the damage extent and admissible amount were determined. The indicative repair amount recorded was INR 25,000–45,000. Historical outcomes do not establish policy rules.",
+      "citations": [
+        {
+          "chunk_id": "HIST-001-chunk-0",
+          "document_id": "HIST-001",
+          "title": "Historical Claim Summary HIST-001",
+          "source_type": "historical_claim",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q13",
+      "answer": "When a damage description conflicts with photographs or another case record, it is treated as an escalation and fraud indicator. The procedure is to record the indicator as an observation (not as a finding of fraud), attach relevant source references and tool outputs, set the claim status to pending_human_review, and have a reviewer decide whether to request more information or escalate under the internal process.",
+      "citations": [
+        {
+          "chunk_id": "SOP-005-chunk-0",
+          "document_id": "SOP-005",
+          "title": "Escalation and Fraud Indicator Handling",
+          "source_type": "sop",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q14",
+      "answer": "For fire damage, the expected evidence includes photographs, a fire-service or authority report where available, and inspection findings.",
+      "citations": [
+        {
+          "chunk_id": "POL-004-chunk-0",
+          "document_id": "POL-004",
+          "title": "Theft and Fire Coverage Wording",
+          "source_type": "policy",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q15",
+      "answer": "In historical case HIST-002, the damage type was windscreen and the indicative repair range was INR 8,000–15,000.",
+      "citations": [
+        {
+          "chunk_id": "HIST-002-chunk-0",
+          "document_id": "HIST-002",
+          "title": "Historical Claim Summary HIST-002",
+          "source_type": "historical_claim",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q16",
+      "answer": "A cancellation recorded before the incident date may affect policy status, and the cancellation effective date recorded in the policy record must be considered.",
+      "citations": [
+        {
+          "chunk_id": "POL-006-chunk-0",
+          "document_id": "POL-006",
+          "title": "Policy Period, Renewal and Cancellation Rules",
+          "source_type": "policy",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q17",
+      "answer": "An authority acknowledgement and keys information were requested in historical theft case HIST-004.",
+      "citations": [
+        {
+          "chunk_id": "HIST-004-chunk-0",
+          "document_id": "HIST-004",
+          "title": "Historical Claim Summary HIST-004",
+          "source_type": "historical_claim",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q18",
+      "answer": "Historical case HIST-006 is a motor claim with comprehensive policy type and engine failure damage date-stamped 2026-05-11, where the assessment outcome was excluded after assessment because no accidental event was documented and the mechanical-breakdown exclusion was considered, with an indicative repair amount of INR 40,000–80,000. Historical outcomes do not establish policy rules.",
+      "citations": [
+        {
+          "chunk_id": "HIST-006-chunk-0",
+          "document_id": "HIST-006",
+          "title": "Historical Claim Summary HIST-006",
+          "source_type": "historical_claim",
+          "page": 1
+        }
+      ],
+      "abstained": false,
+      "abstention_correct": true,
+      "citation_valid": true,
+      "faithful": true,
+      "relevant": true,
+      "generation_available": true
+    },
+    {
+      "id": "Q19",
+      "answer": "I don't have enough evidence in the supplied documents to answer.",
+      "citations": [],
+      "abstained": true,
+      "abstention_correct": true,
+      "citation_valid": null,
+      "faithful": null,
+      "relevant": null,
+      "generation_available": true
+    },
+    {
+      "id": "Q20",
+      "answer": "I don't have enough evidence in the supplied documents to answer.",
+      "citations": [],
+      "abstained": true,
+      "abstention_correct": true,
+      "citation_valid": null,
+      "faithful": null,
+      "relevant": null,
+      "generation_available": true
+    }
+  ]
+}

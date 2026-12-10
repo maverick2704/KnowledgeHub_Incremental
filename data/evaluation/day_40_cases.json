@@ -1,0 +1,24 @@
+{
+  "tools": [
+    {"id":"T01","tool":"get_claim_details","input":{"claim_id":"CLM-1004"},"expected":{"ok":true,"claim":{"claim_id":"CLM-1004","policy_number":"POLICY-5004","claim_status":"under_review"}}},
+    {"id":"T02","tool":"get_claim_details","input":{"claim_id":"CLM-9999"},"expected":{"ok":false,"error_code":"CLAIM_NOT_FOUND"}},
+    {"id":"T03","tool":"lookup_policy_coverage","input":{"policy_number":"POLICY-5004","incident_date":"2026-10-18","damage_type":"front_bumper"},"expected":{"coverage_result":"needs_review","rule_ids":["OD-ACC-001"],"policy_active_on_incident_date":true}},
+    {"id":"T04","tool":"lookup_policy_coverage","input":{"policy_number":"POLICY-5005","incident_date":"2026-02-12","damage_type":"side_mirror"},"expected":{"coverage_result":"not_covered","rule_ids":["PERIOD-001"],"policy_active_on_incident_date":false}},
+    {"id":"T05","tool":"lookup_policy_coverage","input":{"policy_number":"POLICY-5002","incident_date":"2026-03-18","damage_type":"front_bumper"},"expected":{"coverage_result":"not_covered","rule_ids":["TP-OWN-001"]}},
+    {"id":"T06","tool":"calculate_repair_estimate","input":{"damage_type":"front_bumper","vehicle_type":"hatchback","severity":"moderate"},"expected":{"currency":"INR","parts":20500,"labour":4500,"tax":4500,"total":29500}},
+    {"id":"T07","tool":"calculate_repair_estimate","input":{"damage_type":"unknown_part","vehicle_type":"hatchback","severity":"moderate"},"expected":{"error_code":"VALIDATION_ERROR"}},
+    {"id":"T08","tool":"lookup_policy_coverage","input":{"policy_number":"POLICY-5007","incident_date":"2026-08-01","damage_type":"front_fender"},"expected":{"coverage_result":"not_covered","rule_ids":["CANCEL-001"],"policy_active_on_incident_date":false}},
+    {"id":"T09","tool":"lookup_policy_coverage","input":{"policy_number":"POLICY-9999","incident_date":"2026-10-18","damage_type":"front_bumper"},"expected":{"ok":false,"error_code":"POLICY_NOT_FOUND"}},
+    {"id":"T10","tool":"lookup_policy_coverage","input":{"policy_number":"POLICY-5004","incident_date":"2026-02-30","damage_type":"front_bumper"},"expected":{"error_code":"VALIDATION_ERROR"}}
+  ],
+  "routes": [
+    {"claim_id":"CLM-1004","status":"ready_for_human_review"},
+    {"claim_id":"CLM-1005","status":"needs_review"},
+    {"claim_id":"CLM-1003","status":"needs_information"},
+    {"claim_id":"CLM-1002","status":"ready_for_human_review"},
+    {"claim_id":"CLM-1008","status":"needs_information"},
+    {"claim_id":"CLM-1007","status":"needs_review"},
+    {"claim_id":"CLM-1009","status":"ready_for_human_review"},
+    {"claim_id":"CLM-1010","status":"needs_information"}
+  ]
+}
