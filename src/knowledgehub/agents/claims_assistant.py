@@ -7,6 +7,7 @@ from google.genai import types
 from pydantic import ValidationError
 
 from ..config.settings import get_setting
+from ..services.reliability import call_gemini, gemini_http_options
 from ..tools.claims import get_claim_details
 from ..tools.estimates import calculate_repair_estimate
 from ..tools.policy import lookup_policy_coverage
@@ -125,7 +126,7 @@ def review_claim(question):
     key = get_setting("GEMINI_API_KEY")
     model = get_setting("GEMINI_ANSWER_MODEL")
     declarations = make_declarations()
-    with genai.Client(api_key=key) as client:
+    with genai.Client(api_key=key, http_options=gemini_http_options()) as client:
         def generate(history, first_turn):
             config = types.GenerateContentConfig(
                 system_instruction=INSTRUCTIONS,
@@ -138,6 +139,6 @@ def review_claim(question):
                         mode="ANY", allowed_function_names=["get_claim_details"],
                     )
                 )
-            return client.models.generate_content(model=model, contents=history, config=config)
+            return call_gemini(client.models.generate_content, model=model, contents=history, config=config)
 
         return run_claim_review(question, generate)

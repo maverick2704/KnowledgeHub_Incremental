@@ -154,3 +154,13 @@ In FastAPI, authorize with a KnowledgeHub role key and open `POST /claims/{claim
 The workflow reuses the Day 36 role-filtered BM25 evidence search. It checks coverage before searching so the applicable policy clauses can direct the search. The research uses the local corpus and structured claim data.
 
 [Day 38 presentation notes](day_documentation/Day_38.pdf)
+
+## Day 39 | Show progress and handle temporary failures
+
+Authorize in FastAPI and try `GET /claims/CLM-1004/assessment-stream`. Each server-sent event includes a step name, claim ID, execution ID, and timestamp. The final `completed` event carries the preliminary report. Try `CLM-9999` to see a `failed` event. Streaming an assessment does not create a review request. You can create one using the separate Day 37 submission endpoint.
+
+To test duplicate protection, submit the same claim twice through `POST /claims/{claim_id}/submit-for-review` and enter the same `idempotency-key` header in Swagger for both requests. You should get the same review ID. Use a different key for a new submission. The review and its key last for the lifetime of the API process.
+
+Gemini requests time out after 15 seconds per attempt. Temporary failures receive up to two retries with short backoff. Local Chroma reads have a five-second wait limit. If answer generation is unavailable, the knowledge endpoint still returns the allowed citations. When embeddings are also unavailable, it uses BM25 to find those passages. [Google GenAI SDK timeout options](https://googleapis.github.io/python-genai/genai.html)
+
+[Day 39 presentation notes](day_documentation/Day_39.pdf)

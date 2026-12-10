@@ -1,23 +1,31 @@
 from datetime import date
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse, StreamingResponse
 from google.genai.errors import APIError
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from ..agents.claims_assistant import review_claim
 from ..ingestion.indexer import DATABASE, open_collection
+from ..services.reliability import DatabaseTimeout, GeminiUnavailable, read_database
 from ..rag.answers import ask_question
 from ..retrieval.filters import ACCESS_BY_ROLE
 from ..tools.claims import get_claim_details
-from ..workflows.claim_assessment import assess_claim
+from ..workflows.claim_assessment import assess_claim, initial_assessment
 from ..workflows.evidence_research import research_claim
-from ..workflows.review import ReviewDecision, ReviewStore
+from ..workflows.progress import stream_assessment
+from ..workflows.review import IdempotencyConflict, ReviewDecision, ReviewStore
 from .access import get_role, require_reviewer
 
 
 app = FastAPI(title="KnowledgeHub")
+
+
+@app.exception_handler(DatabaseTimeout)
+@app.exception_handler(GeminiUnavailable)
+async def service_unavailable(request: Request, error: Exception):
+    return JSONResponse(status_code=503, content={"detail": str(error)})
 
 
 class KnowledgeQuery(BaseModel):
@@ -41,7 +49,7 @@ def query_knowledge(request: KnowledgeQuery, role: str = Depends(get_role)):
     if not (DATABASE / "chroma.sqlite3").is_file():
         raise HTTPException(503, "Run Day 32 ingestion to create the knowledge base.")
     collection = open_collection()
-    if not collection.count():
+    if not read_database(collection.count):
         raise HTTPException(503, "The knowledge base is empty. Run Day 32 ingestion.")
     try:
         filters = {
@@ -104,9 +112,14 @@ reviews = ReviewStore()
 
 
 @app.post("/claims/{claim_id}/submit-for-review", status_code=201)
-def submit_for_review(claim_id: str, role: str = Depends(get_role)):
+def submit_for_review(
+    claim_id: str, role: str = Depends(get_role),
+    idempotency_key: str | None = Header(default=None, min_length=1, max_length=128),
+):
     try:
-        review = reviews.submit(claim_id, role)
+        review = reviews.submit(claim_id, role, idempotency_key)
+    except IdempotencyConflict as error:
+        raise HTTPException(409, str(error)) from error
     except ValidationError as error:
         raise HTTPException(422, "Use a claim ID such as CLM-1004.") from error
     if review["status"] == "claim_not_found":
@@ -140,3 +153,13 @@ def evidence_research(claim_id: str, role: str = Depends(get_role)):
     if report["status"] == "claim_not_found":
         return JSONResponse(status_code=404, content=report)
     return report
+
+
+
+@app.get("/claims/{claim_id}/assessment-stream")
+def assessment_stream(claim_id: str, role: str = Depends(get_role)):
+    try:
+        state = initial_assessment(claim_id, role)
+    except ValidationError as error:
+        raise HTTPException(422, "Use a claim ID such as CLM-1004.") from error
+    return StreamingResponse(stream_assessment(state), media_type="text/event-stream")

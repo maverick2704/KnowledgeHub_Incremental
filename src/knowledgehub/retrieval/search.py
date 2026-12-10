@@ -4,6 +4,7 @@ from collections import defaultdict
 from rank_bm25 import BM25Okapi
 
 from ..ingestion.indexer import embed_texts
+from ..services.reliability import read_database
 from .filters import build_filter
 
 
@@ -22,7 +23,8 @@ def read_chunks(result):
 
 def get_dense_chunks(collection, question, where, limit, embed):
     vector = embed([question], task="RETRIEVAL_QUERY")[0]
-    result = collection.query(
+    result = read_database(
+        collection.query,
         query_embeddings=[vector], where=where, n_results=limit,
         include=["documents", "metadatas"],
     )
@@ -68,7 +70,7 @@ def search_rankings(collection, question, source_types=None, top_k=8,
     )
     if not can_search:
         return {"dense": [], "bm25": [], "hybrid": []}
-    chunks = read_chunks(collection.get(where=where, include=["documents", "metadatas"]))
+    chunks = read_chunks(read_database(collection.get, where=where, include=["documents", "metadatas"]))
     limit = min(top_k, len(chunks))
     dense = []
     lexical = []

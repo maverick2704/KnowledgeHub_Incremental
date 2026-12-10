@@ -1,4 +1,5 @@
 from ..ingestion.indexer import DATABASE, open_collection
+from ..services.reliability import read_database
 from ..retrieval.evidence import cite_passage, search_claim_evidence
 from ..retrieval.filters import ACCESS_BY_ROLE
 from ..tools.claims import get_claim_details
@@ -13,7 +14,7 @@ MAX_PASSAGES = 5
 def search_knowledge(claim, policy_result, access_levels):
     if (DATABASE / "chroma.sqlite3").is_file():
         collection = open_collection()
-        if collection.count():
+        if read_database(collection.count):
             return {
                 "ok": True,
                 "passages": search_claim_evidence(collection, claim, policy_result, access_levels, sop_limit=3),

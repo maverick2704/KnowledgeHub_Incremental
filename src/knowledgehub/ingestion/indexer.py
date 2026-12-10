@@ -6,6 +6,7 @@ from google import genai
 from google.genai import types
 
 from ..config.settings import ROOT, get_setting
+from ..services.reliability import call_gemini, gemini_http_options
 from .chunking import chunk_documents
 from .loaders import load_documents, normalise_documents
 from .metadata import validate_metadata
@@ -17,8 +18,9 @@ COLLECTION = "knowledgehub_claims"
 
 
 def embed_texts(texts, task="RETRIEVAL_DOCUMENT"):
-    with genai.Client(api_key=get_setting("GEMINI_API_KEY")) as client:
-        response = client.models.embed_content(
+    with genai.Client(api_key=get_setting("GEMINI_API_KEY"), http_options=gemini_http_options()) as client:
+        response = call_gemini(
+            client.models.embed_content,
             model=get_setting("GEMINI_EMBEDDING_MODEL"),
             contents=texts,
             config=types.EmbedContentConfig(task_type=task),

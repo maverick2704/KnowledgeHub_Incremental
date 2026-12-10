@@ -123,23 +123,37 @@ def build_review_graph():
     return graph.compile(checkpointer=InMemorySaver())
 
 
+class IdempotencyConflict(ValueError):
+    pass
+
+
 class ReviewStore:
     def __init__(self):
         self.graph = build_review_graph()
         self.case_by_review = {}
+        self.review_by_key = {}
         self.lock = Lock()
 
     def config(self, review_id):
         return {"configurable": {"thread_id": review_id}, "recursion_limit": 10}
 
-    def submit(self, claim_id, role):
-        assessment = run_assessment(claim_id, role)
-        if assessment["status"] == "claim_not_found":
-            return assessment_response(assessment)
-        review_id = str(uuid4())
+    def submit(self, claim_id, role, idempotency_key=None):
+        key = (role, idempotency_key) if idempotency_key else None
         with self.lock:
+            if key in self.review_by_key:
+                review_id = self.review_by_key[key]
+                if self.case_by_review[review_id] != claim_id:
+                    raise IdempotencyConflict("This idempotency key already belongs to another claim.")
+                return self.graph.get_state(self.config(review_id)).values["review_request"]
+
+            assessment = run_assessment(claim_id, role)
+            if assessment["status"] == "claim_not_found":
+                return assessment_response(assessment)
+            review_id = str(uuid4())
             result = self.graph.invoke({"review_id": review_id, "assessment": assessment}, self.config(review_id))
             self.case_by_review[review_id] = claim_id
+            if key:
+                self.review_by_key[key] = review_id
             return result["review_request"]
 
     def decide(self, review_id, decision: ReviewDecision):

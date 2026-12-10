@@ -10,3 +10,5 @@ fastapi
 rank-bm25
 uvicorn
 langgraph
+httpx
+httpx2

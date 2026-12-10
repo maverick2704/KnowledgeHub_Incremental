@@ -1,3 +1,6 @@
+from ..services.reliability import read_database
+
+
 ACCESS_BY_ROLE = {
     "claims_officer": ["shared", "claims_officer"],
     "claims_reviewer": ["shared", "claims_officer", "claims_reviewer"],
@@ -29,7 +32,7 @@ def build_filter(collection, source_types=None, access_levels=None,
         conditions.append({"version": version})
     if as_of:
         # ChromaDB stores these dates as ISO strings. Compare them before ranking.
-        result = collection.get(where=combine_filters(conditions), include=["metadatas"])
+        result = read_database(collection.get, where=combine_filters(conditions), include=["metadatas"])
         dates = {
             metadata["effective_date"] for metadata in result["metadatas"]
             if metadata.get("effective_date") and metadata["effective_date"] <= as_of

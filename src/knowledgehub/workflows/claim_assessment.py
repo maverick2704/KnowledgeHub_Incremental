@@ -5,6 +5,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from ..ingestion.indexer import DATABASE, open_collection
+from ..services.reliability import read_database
 from ..retrieval.filters import ACCESS_BY_ROLE
 from ..retrieval.evidence import cite_passage, search_claim_evidence
 from ..tools.claims import get_claim_details
@@ -47,7 +48,7 @@ def retrieve_evidence(state: AssessmentState):
     if not (DATABASE / "chroma.sqlite3").is_file():
         return missing_index(state)
     collection = open_collection()
-    if not collection.count():
+    if not read_database(collection.count):
         return missing_index(state)
 
     evidence = search_claim_evidence(
@@ -149,15 +150,19 @@ def build_graph():
 assessment_graph = build_graph()
 
 
-def run_assessment(claim_id: str, role: str):
+def initial_assessment(claim_id: str, role: str):
     request = ClaimInput(claim_id=claim_id)
     if role not in ACCESS_BY_ROLE:
         raise ValueError("Unknown assessment role.")
-    return assessment_graph.invoke({
+    return {
         "claim_id": request.claim_id, "role": role, "trace": [], "errors": [],
         "retrieved_evidence": [],
-    }, config={"recursion_limit": 10})
+    }
 
+
+
+def run_assessment(claim_id: str, role: str):
+    return assessment_graph.invoke(initial_assessment(claim_id, role), config={"recursion_limit": 10})
 
 
 def assessment_response(state: AssessmentState):
