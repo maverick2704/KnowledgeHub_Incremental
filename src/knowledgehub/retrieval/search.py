@@ -62,9 +62,9 @@ def reciprocal_rank_fusion(rankings, limit):
 
 def search_rankings(collection, question, source_types=None, top_k=8,
                     embed=embed_texts, method="hybrid", *, access_levels=None,
-                    department=None, version=None, as_of=None):
+                    department=None, version=None, as_of=None, document_ids=None):
     where, can_search = build_filter(
-        collection, source_types, access_levels, department, version, as_of,
+        collection, source_types, access_levels, department, version, as_of, document_ids,
     )
     if not can_search:
         return {"dense": [], "bm25": [], "hybrid": []}

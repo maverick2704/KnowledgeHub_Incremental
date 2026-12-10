@@ -2,6 +2,7 @@ from datetime import date
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from google.genai.errors import APIError
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
@@ -10,6 +11,7 @@ from ..ingestion.indexer import DATABASE, open_collection
 from ..rag.answers import ask_question
 from ..retrieval.filters import ACCESS_BY_ROLE
 from ..tools.claims import get_claim_details
+from ..workflows.claim_assessment import assess_claim
 from .access import get_role
 
 
@@ -83,3 +85,14 @@ def claims_assistant(request: ClaimQuestion, role: str = Depends(get_role)):
         raise HTTPException(502, f"Gemini request failed (status {error.code}).") from error
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+
+
+@app.post("/claims/{claim_id}/preliminary-assessment")
+def preliminary_assessment(claim_id: str, role: str = Depends(get_role)):
+    try:
+        report = assess_claim(claim_id, role)
+    except ValidationError as error:
+        raise HTTPException(422, "Use a claim ID such as CLM-1004.") from error
+    if report["status"] == "claim_not_found":
+        return JSONResponse(status_code=404, content=report)
+    return report

@@ -9,3 +9,4 @@ numpy
 fastapi
 rank-bm25
 uvicorn
+langgraph

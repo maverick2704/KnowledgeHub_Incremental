@@ -107,3 +107,18 @@ Try this request body for all three tools.
 The stored status is **under review**, the policy was active and coverage **needs review**, and the rate-card estimate is **INR 29,500**. The source claim's recorded estimate is **INR 42,000**. These are separate fields. Try `{"question":"Review CLM-9999."}` for a controlled `CLAIM_NOT_FOUND` result. Look at the API terminal for tool names, validated arguments, status, duration, and any error code. [Gemini function-calling guide](https://ai.google.dev/gemini-api/docs/function-calling)
 
 [Day 35 presentation notes](day_documentation/Day_35.pdf)
+
+## Day 36 | Run a preliminary assessment
+
+With the corpus indexed, start FastAPI and authorize with a KnowledgeHub role key. In `http://127.0.0.1:8000/docs`, open `POST /claims/{claim_id}/preliminary-assessment`. Enter a claim ID in the path and click **Execute**. There is no request body.
+
+| Try this claim | Expected route |
+| --- | --- |
+| `CLM-1004` | `ready_for_human_review` |
+| `CLM-1005` | `needs_review` because the policy expired before the incident |
+| `CLM-1003` | `needs_information` because close-up damage photos are missing |
+| `CLM-9999` | `claim_not_found` with HTTP 404 |
+
+LangGraph runs the Python tools in a fixed order. This endpoint uses the existing BM25 search with role filters to retrieve policy and SOP evidence and assembles the report from structured results. It can run without a live Gemini call once ingestion is complete. Each request keeps its workflow state in memory for the duration of the run. In the response, `trace` shows the steps, timings, and summaries. [LangGraph graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
+
+[Day 36 presentation notes](day_documentation/Day_36.pdf)

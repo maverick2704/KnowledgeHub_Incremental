@@ -13,7 +13,7 @@ def combine_filters(conditions):
 
 
 def build_filter(collection, source_types=None, access_levels=None,
-                 department=None, version=None, as_of=None):
+                 department=None, version=None, as_of=None, document_ids=None):
     conditions = []
     if source_types:
         conditions.append({"source_type": {"$in": source_types}})
@@ -21,6 +21,8 @@ def build_filter(collection, source_types=None, access_levels=None,
         if not access_levels:
             return None, False
         conditions.append({"access_level": {"$in": access_levels}})
+    if document_ids:
+        conditions.append({"document_id": {"$in": document_ids}})
     if department:
         conditions.append({"department": department})
     if version:
