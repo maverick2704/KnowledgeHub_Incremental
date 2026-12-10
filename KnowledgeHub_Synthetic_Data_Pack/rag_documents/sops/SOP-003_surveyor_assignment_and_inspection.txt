@@ -22,3 +22,5 @@ Procedure
 Control Points
 
 Surveyor assignment does not mean that a claim is approved or payable. If evidence is missing, record the missing items and request follow-up.
+
+Document effective date: 2026-12-09

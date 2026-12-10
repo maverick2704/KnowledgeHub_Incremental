@@ -6,3 +6,6 @@ python-dotenv
 langchain-text-splitters
 ipykernel
 numpy
+fastapi
+rank-bm25
+uvicorn

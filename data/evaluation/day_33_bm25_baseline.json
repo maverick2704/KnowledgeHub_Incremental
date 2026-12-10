@@ -1,0 +1,518 @@
+{
+  "summary": {
+    "bm25": {
+      "Recall@5": 0.944,
+      "MRR": 0.863,
+      "citation_valid": null,
+      "abstention_correct": null,
+      "faithful": null
+    }
+  },
+  "questions": [
+    {
+      "method": "bm25",
+      "id": "Q01",
+      "question": "What documents are required when registering a new motor claim?",
+      "expected_sources": [
+        "SOP-001"
+      ],
+      "answer_facts": [
+        "claim notification",
+        "policy number",
+        "incident date",
+        "vehicle details"
+      ],
+      "category": "sop",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "SOP-001",
+        "POL-001",
+        "POL-001",
+        "SOP-002",
+        "SOP-004",
+        "SOP-005",
+        "POL-006",
+        "SOP-003"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q02",
+      "question": "What photographs should be collected for accident damage?",
+      "expected_sources": [
+        "SOP-002"
+      ],
+      "answer_facts": [
+        "four-side views",
+        "close-up damage photos",
+        "claim ID linkage"
+      ],
+      "category": "sop",
+      "Recall@5": 1.0,
+      "MRR": 0.3333333333333333,
+      "retrieved_documents": [
+        "POL-002",
+        "POL-001",
+        "SOP-002",
+        "POL-003",
+        "POL-001",
+        "HIST-001",
+        "POL-004",
+        "HIST-005"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q03",
+      "question": "What documents must be collected before a surveyor is assigned?",
+      "expected_sources": [
+        "SOP-003"
+      ],
+      "answer_facts": [
+        "policy lookup",
+        "incident date and period",
+        "photos and damage description"
+      ],
+      "category": "sop",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "SOP-003",
+        "SOP-001",
+        "POL-006",
+        "HIST-001",
+        "POL-002",
+        "POL-001",
+        "POL-004",
+        "SOP-004"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q04",
+      "question": "Does third-party-only cover damage to the policyholder's own vehicle?",
+      "expected_sources": [
+        "POL-002"
+      ],
+      "answer_facts": [
+        "no own-damage cover"
+      ],
+      "category": "policy",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "POL-002",
+        "HIST-003",
+        "POL-001",
+        "POL-001",
+        "POL-005",
+        "SOP-002",
+        "POL-001",
+        "POL-003"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q05",
+      "question": "When may accidental front bumper damage be considered under comprehensive cover?",
+      "expected_sources": [
+        "POL-001",
+        "POL-003"
+      ],
+      "answer_facts": [
+        "active policy period",
+        "sudden accidental event",
+        "subject to exclusions and inspection"
+      ],
+      "category": "policy",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "POL-001",
+        "POL-003",
+        "HIST-001",
+        "POL-001",
+        "POL-002",
+        "POL-004",
+        "SOP-002",
+        "HIST-002"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q06",
+      "question": "How does the sample policy treat wear and tear?",
+      "expected_sources": [
+        "POL-001",
+        "POL-003"
+      ],
+      "answer_facts": [
+        "excluded"
+      ],
+      "category": "policy",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "POL-001",
+        "POL-003",
+        "POL-002",
+        "POL-005",
+        "POL-006",
+        "SOP-003",
+        "POL-001",
+        "SOP-001"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q07",
+      "question": "What happens if the incident occurs after the policy expiry date?",
+      "expected_sources": [
+        "POL-006"
+      ],
+      "answer_facts": [
+        "outside policy period",
+        "not active for incident date"
+      ],
+      "category": "policy",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "POL-006",
+        "POL-001",
+        "SOP-001",
+        "HIST-002",
+        "HIST-006",
+        "SOP-003",
+        "POL-003",
+        "POL-004"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q08",
+      "question": "What documents are needed for a theft claim?",
+      "expected_sources": [
+        "POL-004",
+        "SOP-002"
+      ],
+      "answer_facts": [
+        "authority or police report",
+        "vehicle registration",
+        "keys information where available"
+      ],
+      "category": "policy",
+      "Recall@5": 0.5,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "POL-004",
+        "POL-001",
+        "POL-001",
+        "HIST-004",
+        "SOP-001",
+        "POL-001",
+        "SOP-003",
+        "SOP-002"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q09",
+      "question": "What are the sample deductible and plastic-parts depreciation values?",
+      "expected_sources": [
+        "POL-005"
+      ],
+      "answer_facts": [
+        "INR 2000 standard deductible",
+        "10 percent plastic parts"
+      ],
+      "category": "policy",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "POL-005",
+        "POL-001",
+        "SOP-004",
+        "POL-003",
+        "SOP-002",
+        "SOP-003",
+        "POL-004",
+        "POL-001"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q10",
+      "question": "How should a missing required document be handled?",
+      "expected_sources": [
+        "SOP-001",
+        "SOP-005"
+      ],
+      "answer_facts": [
+        "pending documents",
+        "request missing information",
+        "record audit"
+      ],
+      "category": "sop",
+      "Recall@5": 0.5,
+      "MRR": 0.2,
+      "retrieved_documents": [
+        "POL-001",
+        "SOP-003",
+        "POL-004",
+        "POL-002",
+        "SOP-001",
+        "SOP-005",
+        "SOP-004",
+        "SOP-002"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q11",
+      "question": "What are the steps for validating a repair estimate?",
+      "expected_sources": [
+        "SOP-004"
+      ],
+      "answer_facts": [
+        "validate vehicle/damage/severity",
+        "rate card",
+        "record assumptions"
+      ],
+      "category": "sop",
+      "Recall@5": 1.0,
+      "MRR": 0.5,
+      "retrieved_documents": [
+        "SOP-003",
+        "SOP-004",
+        "HIST-005",
+        "HIST-001",
+        "POL-004",
+        "HIST-006",
+        "HIST-008",
+        "HIST-007"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q12",
+      "question": "What happened in historical case HIST-001, and does that outcome set a rule for a new claim?",
+      "expected_sources": [
+        "HIST-001"
+      ],
+      "answer_facts": [
+        "Photographs showed front impact.",
+        "A surveyor inspection was requested.",
+        "The case outcome does not establish a binding policy rule."
+      ],
+      "category": "historical",
+      "Recall@5": 1.0,
+      "MRR": 0.5,
+      "retrieved_documents": [
+        "SOP-001",
+        "HIST-001",
+        "SOP-005",
+        "POL-006",
+        "HIST-005",
+        "SOP-003",
+        "HIST-007",
+        "POL-005"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q13",
+      "question": "What should happen if claim dates and photographs conflict?",
+      "expected_sources": [
+        "SOP-005"
+      ],
+      "answer_facts": [
+        "record indicator",
+        "human review",
+        "do not label fraud"
+      ],
+      "category": "sop",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "SOP-005",
+        "POL-001",
+        "SOP-001",
+        "POL-006",
+        "SOP-002",
+        "SOP-003",
+        "POL-002",
+        "POL-004"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q14",
+      "question": "What evidence is expected for fire damage?",
+      "expected_sources": [
+        "POL-004"
+      ],
+      "answer_facts": [
+        "photographs",
+        "authority report where available",
+        "inspection findings"
+      ],
+      "category": "policy",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "POL-004",
+        "SOP-003",
+        "POL-001",
+        "POL-001",
+        "HIST-007",
+        "SOP-002",
+        "HIST-004",
+        "POL-002"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q15",
+      "question": "What was the damage and the indicative repair range in historical case HIST-002?",
+      "expected_sources": [
+        "HIST-002"
+      ],
+      "answer_facts": [
+        "Windscreen damage.",
+        "INR 8,000–15,000."
+      ],
+      "category": "historical",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "HIST-002",
+        "HIST-003",
+        "HIST-008",
+        "HIST-001",
+        "HIST-007",
+        "HIST-004",
+        "HIST-006",
+        "HIST-005"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q16",
+      "question": "What does policy cancellation mean for an incident after cancellation?",
+      "expected_sources": [
+        "POL-006"
+      ],
+      "answer_facts": [
+        "cancellation effective date",
+        "may affect policy status"
+      ],
+      "category": "policy",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "POL-006",
+        "SOP-003",
+        "POL-002",
+        "POL-005",
+        "HIST-002",
+        "HIST-006",
+        "POL-003",
+        "POL-004"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q17",
+      "question": "What evidence was requested in historical theft case HIST-004?",
+      "expected_sources": [
+        "HIST-004"
+      ],
+      "answer_facts": [
+        "An authority acknowledgement and keys information were requested."
+      ],
+      "category": "historical",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "HIST-004",
+        "HIST-001",
+        "HIST-005",
+        "HIST-007",
+        "POL-004",
+        "HIST-006",
+        "HIST-003",
+        "HIST-002"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q18",
+      "question": "Summarise historical case HIST-006 and explain whether it creates a binding rule.",
+      "expected_sources": [
+        "HIST-006"
+      ],
+      "answer_facts": [
+        "engine failure",
+        "no accidental event documented",
+        "historical context only"
+      ],
+      "category": "historical",
+      "Recall@5": 1.0,
+      "MRR": 1.0,
+      "retrieved_documents": [
+        "HIST-006",
+        "SOP-001",
+        "SOP-003",
+        "SOP-004",
+        "POL-005",
+        "SOP-005",
+        "HIST-001",
+        "HIST-007"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q19",
+      "question": "What is Northstar's official towing reimbursement limit for electric vehicles?",
+      "expected_sources": [],
+      "answer_facts": [],
+      "unanswerable": true,
+      "category": "unanswerable",
+      "Recall@5": null,
+      "MRR": null,
+      "retrieved_documents": [
+        "POL-001",
+        "POL-002",
+        "POL-005",
+        "HIST-003",
+        "SOP-004",
+        "POL-001",
+        "SOP-003",
+        "POL-004"
+      ]
+    },
+    {
+      "method": "bm25",
+      "id": "Q20",
+      "question": "Which named surveyor is assigned to claim CLM-1004?",
+      "expected_sources": [],
+      "answer_facts": [],
+      "unanswerable": true,
+      "category": "unanswerable",
+      "Recall@5": null,
+      "MRR": null,
+      "retrieved_documents": [
+        "SOP-003",
+        "SOP-001",
+        "HIST-001",
+        "POL-001",
+        "POL-001",
+        "POL-005",
+        "POL-003",
+        "SOP-005"
+      ]
+    }
+  ]
+}

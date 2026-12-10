@@ -19,3 +19,5 @@ The same tool inputs and rate-card version must produce the same total. An estim
 Output
 
 Store itemised parts, labour, tax assumptions, total, currency, rate-card version and calculation timestamp.
+
+Document effective date: 2026-12-09

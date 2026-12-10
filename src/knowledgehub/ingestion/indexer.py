@@ -1,33 +1,25 @@
 import json
-import os
 from collections import Counter
-from pathlib import Path
 
 import chromadb
-from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from ..config.settings import ROOT, get_setting
 from .chunking import chunk_documents
 from .loaders import load_documents, normalise_documents
 from .metadata import validate_metadata
 
 
-ROOT = Path(__file__).resolve().parents[3]
 DATA_PACK = ROOT / "KnowledgeHub_Synthetic_Data_Pack"
 DATABASE = ROOT / "storage" / "chroma_db"
 COLLECTION = "knowledgehub_claims"
-MODEL = "gemini-embedding-001"
 
 
 def embed_texts(texts, task="RETRIEVAL_DOCUMENT"):
-    load_dotenv(ROOT / ".env")
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise ValueError("Add your Gemini API key to GEMINI_API_KEY in .env")
-    with genai.Client(api_key=api_key) as client:
+    with genai.Client(api_key=get_setting("GEMINI_API_KEY")) as client:
         response = client.models.embed_content(
-            model=MODEL,
+            model=get_setting("GEMINI_EMBEDDING_MODEL"),
             contents=texts,
             config=types.EmbedContentConfig(task_type=task),
         )
