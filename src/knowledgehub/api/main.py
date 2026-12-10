@@ -3,11 +3,13 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException
 from google.genai.errors import APIError
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from ..agents.claims_assistant import review_claim
 from ..ingestion.indexer import DATABASE, open_collection
 from ..rag.answers import ask_question
 from ..retrieval.filters import ACCESS_BY_ROLE
+from ..tools.claims import get_claim_details
 from .access import get_role
 
 
@@ -56,3 +58,28 @@ def query_knowledge(request: KnowledgeQuery, role: str = Depends(get_role)):
         raise HTTPException(502, f"Gemini request failed (status {error.code}).") from error
     except ValueError as error:
         raise HTTPException(503, "Check the Gemini key and answer model settings.") from error
+
+
+class ClaimQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+
+
+@app.get("/claims/{claim_id}")
+def claim_details(claim_id: str, role: str = Depends(get_role)):
+    try:
+        result = get_claim_details(claim_id)
+    except ValidationError as error:
+        raise HTTPException(422, "Use a claim ID such as CLM-1004.") from error
+    if not result["ok"]:
+        raise HTTPException(404, detail=result)
+    return result
+
+
+@app.post("/claims/assistant")
+def claims_assistant(request: ClaimQuestion, role: str = Depends(get_role)):
+    try:
+        return review_claim(request.question)
+    except APIError as error:
+        raise HTTPException(502, f"Gemini request failed (status {error.code}).") from error
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error

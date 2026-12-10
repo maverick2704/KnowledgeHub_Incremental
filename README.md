@@ -90,3 +90,20 @@ For a fresh setup, add two different secret values to these entries in your loca
 The extra filters are optional and work together. The `as_of` date includes documents effective on or before that date. The result shows `applied_filters` so you can see what was used. Each question is searched independently.
 
 [Day 34 presentation notes](day_documentation/Day_34.pdf)
+
+## Day 35 | Claim tools and Gemini function calling
+
+Start the API and authorize with a KnowledgeHub role key in `http://127.0.0.1:8000/docs`. The tools read the synthetic JSON records and rate card from the data pack.
+
+- `GET /claims/CLM-1004` reads the stored claim without calling Gemini.
+- `POST /claims/assistant` lets Gemini request the three Python tools. The code validates and runs each request, returns its result to Gemini, and includes those same results in the API response.
+
+Try this request body for all three tools.
+
+```json
+{"question":"Review CLM-1004. What is its current status, what does the coverage check say, and what is the indicative repair estimate?"}
+```
+
+The stored status is **under review**, the policy was active and coverage **needs review**, and the rate-card estimate is **INR 29,500**. The source claim's recorded estimate is **INR 42,000**. These are separate fields. Try `{"question":"Review CLM-9999."}` for a controlled `CLAIM_NOT_FOUND` result. Look at the API terminal for tool names, validated arguments, status, duration, and any error code. [Gemini function-calling guide](https://ai.google.dev/gemini-api/docs/function-calling)
+
+[Day 35 presentation notes](day_documentation/Day_35.pdf)
