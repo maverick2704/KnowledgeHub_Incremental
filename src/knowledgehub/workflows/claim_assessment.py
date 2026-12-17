@@ -4,6 +4,7 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from ..agents.specialists import check_evidence_findings, check_policy_findings
 from ..ingestion.indexer import DATABASE, open_collection
 from ..services.reliability import read_database
 from ..retrieval.filters import ACCESS_BY_ROLE
@@ -91,6 +92,12 @@ def prepare_assessment(state: AssessmentState):
         "estimate": state["estimate"],
         "uncertainty": policy.get("reason", "Policy coverage could not be checked."),
         "human_review_required": True,
+    }
+    report["specialist_findings"] = {
+        "policy": check_policy_findings(claim, policy, citations),
+        "evidence": check_evidence_findings(
+            claim, required, conditional, state["retrieved_evidence"], citations,
+        ),
     }
     return {"missing_information": required, "preliminary_report": report,
             "step_summary": "Preliminary report prepared."}

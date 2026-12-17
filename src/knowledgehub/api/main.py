@@ -2,7 +2,7 @@ from datetime import date
 import json
 import logging
 from time import perf_counter
-from uuid import uuid4
+from uuid import UUID, uuid4
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -11,6 +11,8 @@ from google.genai.errors import APIError
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from ..agents.claims_assistant import review_claim
+from ..agents.claim_chat import ClaimChat
+from ..agents.knowledge_chat import lookup_record, route_question
 from ..ingestion.indexer import DATABASE, open_collection
 from ..services.observability import request_id_context
 from ..services.reliability import DatabaseTimeout, GeminiUnavailable, read_database
@@ -148,7 +150,8 @@ def preliminary_assessment(claim_id: str, role: str = Depends(get_role)):
     return report
 
 
-reviews = ReviewStore()
+DATABASE.parent.mkdir(parents=True, exist_ok=True)
+reviews = ReviewStore(DATABASE.parent / "reviews.sqlite3")
 
 
 @app.post("/claims/{claim_id}/submit-for-review", status_code=201)
@@ -173,6 +176,14 @@ def read_review(review_id: str, role: str = Depends(require_reviewer)):
         return reviews.get(review_id)
     except KeyError as error:
         raise HTTPException(404, "Review request not found.") from error
+
+
+@app.get("/reviews/{review_id}/checkpoint")
+def review_checkpoint(review_id: str, role: str = Depends(require_reviewer)):
+    try:
+        return reviews.checkpoint(review_id)
+    except KeyError as error:
+        raise HTTPException(404, "Review checkpoint not found.") from error
 
 
 @app.post("/reviews/{review_id}/decision")
@@ -211,3 +222,54 @@ def assessment_stream(claim_id: str, role: str = Depends(get_role)):
     except ValidationError as error:
         raise HTTPException(422, "Use a claim ID such as CLM-1004.") from error
     return StreamingResponse(stream_assessment(state), media_type="text/event-stream")
+
+
+class ClaimChatQuestion(ClaimQuestion):
+    session_id: UUID
+    question: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("question")
+    @classmethod
+    def require_question(cls, value):
+        if not value.strip():
+            raise ValueError("Enter a question.")
+        return value.strip()
+
+
+claim_chat = ClaimChat()
+
+
+@app.post("/claims/{claim_id}/chat")
+def chat_about_claim(claim_id: str, request: ClaimChatQuestion, role: str = Depends(get_role)):
+    try:
+        return claim_chat.ask(request.session_id, claim_id, request.question, role, reviews.audit)
+    except ValidationError as error:
+        raise HTTPException(422, "Use a claim ID such as CLM-1004.") from error
+    except KeyError as error:
+        raise HTTPException(404, "Claim not found.") from error
+
+
+class KnowledgeChatQuestion(ClaimChatQuestion):
+    active_claim: str | None = Field(default=None, pattern=r"^CLM-[0-9]+$")
+    source_types: list[Literal["policy", "sop", "historical_claim"]] | None = None
+    retrieval_method: Literal["dense", "bm25", "hybrid"] = "hybrid"
+
+
+@app.post("/knowledge/chat")
+def knowledge_chat(request: KnowledgeChatQuestion, role: str = Depends(get_role)):
+    route, target = route_question(request.question, request.active_claim)
+    response = {"agent": route, "claim_id": request.active_claim, "citations": [],
+                "events": [], "degraded": False}
+    if route == "claim":
+        result = chat_about_claim(target, request, role)
+        return {**response, **result, "claim_id": target}
+    if route == "documents":
+        result = query_knowledge(KnowledgeQuery(
+            question=request.question, source_types=request.source_types,
+            retrieval_method=request.retrieval_method,
+        ), role)
+        return {**response, **result, "degraded": not result.get("generation_available", True)}
+    if route in {"policy_record", "rate_card", "coverage_rules"}:
+        answer, record = lookup_record(route, target)
+        return {**response, "answer": answer, "record": record}
+    return {**response, "answer": target}

@@ -40,7 +40,7 @@ DECISION_LABELS = {
     "override": "Override recommendation",
 }
 PAGES = {
-    "Knowledge search": "Ask about policies, procedures, or previous cases and check the sources.",
+    "Knowledge Chat": "Ask about claims, policy records, procedures, coverage rules, or repair rates.",
     "Claim assessment": "Open a claim, check coverage, and prepare it for human review.",
     "Human review": "Record the reviewer’s decision and inspect the case audit.",
 }
@@ -73,45 +73,62 @@ def source_list(citations, passages=()):
                 st.text(excerpts[citation["chunk_id"]])
 
 
-def knowledge_page(role):
-    with st.form("knowledge_question"):
-        question = st.text_area(
-            "Your question", height=95, max_chars=2000,
-            placeholder="Does third-party-only cover damage to my own vehicle?",
-        )
-        left, right = st.columns([2, 1])
-        source_options = [source for source in SOURCE_LABELS if role == "reviewer" or source != "historical_claim"]
-        sources = left.multiselect("Sources", source_options, format_func=SOURCE_LABELS.get,
-                                   placeholder="All sources available to your role")
-        method = right.selectbox("Search method", ["hybrid", "dense", "bm25"],
-                                 format_func={"hybrid": "Hybrid", "dense": "Vector", "bm25": "Keyword"}.get)
-        submitted = st.form_submit_button("Search knowledge", type="primary", icon=":material/search:")
-    key = f"knowledge_{role}"
-    if submitted:
-        st.session_state.pop(key, None)
-        if not question.strip():
-            st.warning("Enter a question first.")
-        else:
+def knowledge_chat_page(role):
+    sessions = st.session_state.setdefault("knowledge_chats", {})
+    active_claims = st.session_state.setdefault("active_claims", {})
+    if st.button("Start new chat"):
+        sessions.pop(role, None)
+        active_claims.pop(role, None)
+    chat = sessions.setdefault(role, {"id": str(uuid4()), "turns": []})
+    context = st.empty()
+
+    with st.expander("Document search filters"):
+        source_options = [source for source in SOURCE_LABELS
+                          if role == "reviewer" or source != "historical_claim"]
+        sources = st.multiselect("Sources", source_options, format_func=SOURCE_LABELS.get)
+        method = st.selectbox("Search method", ["hybrid", "dense", "bm25"],
+                              format_func={"hybrid": "Hybrid", "dense": "Vector", "bm25": "Keyword"}.get)
+
+    def show_reply(reply):
+        st.markdown(reply["answer"])
+        if reply["degraded"]:
+            st.info("Showing available source or record details.")
+        if reply.get("record"):
+            with st.expander("View source record"):
+                st.json(reply["record"])
+        source_list(reply["citations"], reply.get("retrieved_chunks", []))
+        if reply["events"]:
+            with st.expander("Agent and tool activity"):
+                st.caption(f"Handled by {reply['agent']}")
+                for event in reply["events"]:
+                    st.write(f"{readable(event['event'])} · {event['name']}")
+
+    for turn in chat["turns"]:
+        with st.chat_message("user"):
+            st.write(turn["question"])
+        with st.chat_message("assistant"):
+            show_reply(turn["reply"])
+
+    question = st.chat_input("Ask a question or enter a claim or policy ID", max_chars=2000)
+    if question and question.strip():
+        with st.chat_message("user"):
+            st.write(question)
+        with st.chat_message("assistant"):
             try:
-                with st.spinner("Searching the knowledge base…"):
-                    result = request("POST", "/knowledge/query", role, body={
-                        "question": question.strip(), "source_types": sources, "retrieval_method": method,
+                with st.spinner("Looking up your question…"):
+                    reply = request("POST", "/knowledge/chat", role, body={
+                        "question": question, "session_id": chat["id"],
+                        "active_claim": active_claims.get(role), "source_types": sources,
+                        "retrieval_method": method,
                     })
-                    st.session_state[key] = (question.strip(), result)
+                if reply.get("claim_id"):
+                    active_claims[role] = reply["claim_id"]
+                chat["turns"].append({"question": question, "reply": reply})
+                show_reply(reply)
             except ApiError as error:
                 st.error(str(error))
-    if key in st.session_state:
-        question, result = st.session_state[key]
-        with st.container(border=True):
-            st.subheader("Answer")
-            st.caption(question)
-            if result["abstained"]:
-                st.info(result["answer"])
-            else:
-                st.markdown(result["answer"])
-        if result["citations"]:
-            st.subheader("Sources")
-            source_list(result["citations"], result["retrieved_chunks"])
+    if role in active_claims:
+        context.caption(f"Current claim · {active_claims[role]}")
 
 
 def run_assessment(claim_id, role):
@@ -148,20 +165,44 @@ def show_assessment(report):
         if report["errors"]:
             st.warning("Some assessment steps were unavailable. Check the trace below.")
 
-    specialists = report.get("specialist_findings")
-    if specialists:
-        with st.expander("Specialist findings"):
-            policy, evidence = st.columns(2)
-            with policy:
-                st.markdown("**Policy**")
-                clauses = specialists["policy"]["applicable_clauses"]
-                st.write(", ".join(clauses) if clauses else "No applicable clauses were identified.")
-            with evidence:
-                st.markdown("**Evidence**")
-                st.write(specialists["evidence"]["next_step"])
-    if report["citations"]:
-        st.subheader("Evidence sources")
-        source_list(report["citations"])
+    specialists = report.get("specialist_findings", {})
+    policy_findings = specialists.get("policy")
+    if policy_findings:
+        st.subheader("Policy findings")
+        with st.container(border=True):
+            policy_result = report.get("policy_result", {})
+            active = policy_result.get("policy_active_on_incident_date")
+            st.write(f"**Policy:** {policy_findings['policy_number']}")
+            st.write(f"**Coverage result:** {readable(policy_result.get('coverage_result'))}")
+            st.write(f"**Active on incident date:** {'Yes' if active is True else 'No' if active is False else 'Could not confirm'}")
+            st.write(f"**Why:** {policy_result.get('reason', 'Policy details could not be checked.')}")
+            st.write("**Rule applied:** " + (", ".join(policy_result.get("rule_ids", [])) or "No matching rule"))
+            clauses = policy_findings["applicable_clauses"]
+            st.markdown("**Policy clauses checked**")
+            st.write(", ".join(clauses) if clauses else "No applicable clauses were identified.")
+            exclusions = policy_findings["exclusions_checked"]
+            if exclusions:
+                st.markdown("**Exclusions checked**")
+                st.write(", ".join(exclusions))
+            if policy_findings["conflicts"]:
+                st.warning(" ".join(policy_findings["conflicts"]))
+            if policy_findings["missing_policy_sources"]:
+                st.warning("Could not retrieve policy source: " + ", ".join(policy_findings["missing_policy_sources"]))
+            source_list(policy_findings["citations"])
+
+    evidence_findings = specialists.get("evidence")
+    if evidence_findings:
+        st.subheader("Evidence findings")
+        with st.container(border=True):
+            st.write("**What the evidence specialist checked:** " + evidence_findings["next_step"])
+            for label, key in (("Evidence recorded as present", "present"),
+                               ("Required evidence from the claim record", "missing"),
+                               ("Conditional evidence", "conditional"),
+                               ("Evidence described in procedures", "required_evidence")):
+                st.markdown(f"**{label}**")
+                items = evidence_findings[key]
+                st.write(", ".join(item.replace("_", " ") for item in items) if items else "None recorded.")
+            source_list(evidence_findings["citations"])
     with st.expander("Execution trace"):
         st.dataframe(report["trace"], hide_index=True, width="stretch")
 
@@ -178,11 +219,26 @@ def claim_page(role):
             try:
                 found = request("GET", f"/claims/{claim_id}", role)["claim"]
                 st.session_state[key] = {"claim": found, "submission_key": str(uuid4())}
+                st.session_state.setdefault("active_claims", {})[role] = claim_id
             except ApiError as error:
                 st.error(str(error))
     workspace = st.session_state.get(key)
     if not workspace:
-        st.caption("Try CLM-1004 for the demo or CLM-1003 for a case with missing photos.")
+        st.caption("Enter any claim ID from CLM-1001 to CLM-1020. The new demo claims are CLM-1011 to CLM-1020.")
+        with st.expander("Demo claims to try"):
+            for claim_id, example in (
+                ("CLM-1011", "Active comprehensive policy, windscreen damage"),
+                ("CLM-1012", "Third-party-only policy, own-vehicle damage"),
+                ("CLM-1013", "Accidental damage with a missing close-up photo"),
+                ("CLM-1014", "Fire damage with authority evidence missing"),
+                ("CLM-1015", "Claim after policy expiry"),
+                ("CLM-1016", "Third-party-only policy, bumper damage"),
+                ("CLM-1017", "Claim after policy cancellation"),
+                ("CLM-1018", "Theft claim with missing documents"),
+                ("CLM-1019", "Engine failure with no collision reported"),
+                ("CLM-1020", "Accidental bumper damage with evidence recorded"),
+            ):
+                st.write(f"**{claim_id}** · {example}")
         return
 
     claim = workspace["claim"]
@@ -248,6 +304,7 @@ def review_page(role):
         else:
             try:
                 st.session_state["review_preview"] = request("GET", f"/reviews/{review_id}", role)
+                st.session_state["review_checkpoint"] = request("GET", f"/reviews/{review_id}/checkpoint", role)
             except ApiError as error:
                 st.error(str(error))
 
@@ -257,6 +314,11 @@ def review_page(role):
             st.subheader(preview["claim_id"])
             st.write(preview["original_recommendation"])
             st.caption(f"Review status · {readable(preview['status'])}")
+        checkpoint = st.session_state.get("review_checkpoint")
+        if checkpoint and checkpoint["review_id"] == review_id:
+            with st.expander("Workflow checkpoint"):
+                st.code(checkpoint["checkpoint_id"], language=None)
+                st.write("Next step: " + (", ".join(checkpoint["next_steps"]) or "Finished"))
         with st.expander("Read the submitted assessment"):
             show_assessment(preview["preliminary_report"])
 
@@ -284,7 +346,11 @@ def review_page(role):
                 result = request("POST", f"/reviews/{review_id.strip()}/decision", role, body=body)
                 st.session_state["review_result"] = result
                 st.session_state["review_preview"] = result
+                st.session_state["review_checkpoint"] = request(
+                    "GET", f"/reviews/{review_id.strip()}/checkpoint", role,
+                )
                 st.session_state.pop("audit_result", None)
+                st.rerun()
             except ApiError as error:
                 st.error(str(error))
 
@@ -351,4 +417,4 @@ st.markdown(
     f'<header class="workspace-heading"><h1>{page}</h1><p>{PAGES[page]}</p></header>',
     unsafe_allow_html=True,
 )
-{"Knowledge search": knowledge_page, "Claim assessment": claim_page, "Human review": review_page}[page](role)
+{"Knowledge Chat": knowledge_chat_page, "Claim assessment": claim_page, "Human review": review_page}[page](role)

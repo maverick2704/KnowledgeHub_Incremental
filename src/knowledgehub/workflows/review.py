@@ -1,9 +1,10 @@
 from datetime import datetime, timezone
 from threading import Lock
+import sqlite3
 from typing import Literal, TypedDict
 from uuid import uuid4
 
-from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -112,7 +113,7 @@ def apply_decision(state: ReviewState):
     }}
 
 
-def build_review_graph():
+def build_review_graph(checkpointer):
     graph = StateGraph(ReviewState)
     steps = (policy_specialist, evidence_specialist, create_review_request, await_review, apply_decision)
     for step in steps:
@@ -120,7 +121,7 @@ def build_review_graph():
     path = [START, *(step.__name__ for step in steps), END]
     for start, end in zip(path, path[1:]):
         graph.add_edge(start, end)
-    return graph.compile(checkpointer=InMemorySaver())
+    return graph.compile(checkpointer=checkpointer)
 
 
 class IdempotencyConflict(ValueError):
@@ -128,44 +129,60 @@ class IdempotencyConflict(ValueError):
 
 
 class ReviewStore:
-    def __init__(self):
-        self.graph = build_review_graph()
-        self.case_by_review = {}
-        self.review_by_key = {}
+    def __init__(self, path=":memory:"):
+        self.connection = sqlite3.connect(path, check_same_thread=False)
+        self.connection.execute("""
+            CREATE TABLE IF NOT EXISTS review_index (
+                review_id TEXT PRIMARY KEY, claim_id TEXT NOT NULL,
+                role TEXT NOT NULL, idempotency_key TEXT,
+                UNIQUE (role, idempotency_key)
+            )
+        """)
+        self.graph = build_review_graph(SqliteSaver(self.connection))
         self.lock = Lock()
+
+    def checkpoint(self, review_id):
+        with self.lock:
+            snapshot = self.graph.get_state(self.config(review_id))
+            if "review_request" not in snapshot.values:
+                raise KeyError(review_id)
+            return {"review_id": review_id, "checkpoint_id": snapshot.config["configurable"]["checkpoint_id"],
+                    "next_steps": list(snapshot.next), "status": snapshot.values["review_request"]["status"]}
 
     def config(self, review_id):
         return {"configurable": {"thread_id": review_id}, "recursion_limit": 10}
 
     def submit(self, claim_id, role, idempotency_key=None):
-        key = (role, idempotency_key) if idempotency_key else None
         with self.lock:
-            if key in self.review_by_key:
-                review_id = self.review_by_key[key]
-                if self.case_by_review[review_id] != claim_id:
-                    raise IdempotencyConflict("This idempotency key already belongs to another claim.")
-                return self.graph.get_state(self.config(review_id)).values["review_request"]
+            if idempotency_key:
+                previous = self.connection.execute(
+                    "SELECT review_id, claim_id FROM review_index WHERE role = ? AND idempotency_key = ?",
+                    (role, idempotency_key),
+                ).fetchone()
+                if previous:
+                    review_id, previous_claim = previous
+                    if previous_claim != claim_id:
+                        raise IdempotencyConflict("This idempotency key already belongs to another claim.")
+                    return self.graph.get_state(self.config(review_id)).values["review_request"]
 
             assessment = run_assessment(claim_id, role)
             if assessment["status"] == "claim_not_found":
                 return assessment_response(assessment)
             review_id = str(uuid4())
             result = self.graph.invoke({"review_id": review_id, "assessment": assessment}, self.config(review_id))
-            self.case_by_review[review_id] = claim_id
-            if key:
-                self.review_by_key[key] = review_id
+            with self.connection:
+                self.connection.execute(
+                    "INSERT INTO review_index VALUES (?, ?, ?, ?)",
+                    (review_id, claim_id, role, idempotency_key),
+                )
             return result["review_request"]
 
     def get(self, review_id):
         with self.lock:
-            if review_id not in self.case_by_review:
-                raise KeyError(review_id)
             return self.graph.get_state(self.config(review_id)).values["review_request"]
 
     def decide(self, review_id, decision: ReviewDecision):
         with self.lock:
-            if review_id not in self.case_by_review:
-                raise KeyError(review_id)
             config = self.config(review_id)
             request = self.graph.get_state(config).values["review_request"]
             if request["status"] != "pending_human_review":
@@ -181,8 +198,10 @@ class ReviewStore:
     def audit(self, case_id):
         with self.lock:
             events = []
-            for review_id, claim_id in self.case_by_review.items():
-                if claim_id == case_id:
-                    request = self.graph.get_state(self.config(review_id)).values["review_request"]
-                    events.extend({"review_id": review_id, **event} for event in request["audit"])
+            rows = self.connection.execute(
+                "SELECT review_id FROM review_index WHERE claim_id = ?", (case_id,),
+            ).fetchall()
+            for (review_id,) in rows:
+                request = self.graph.get_state(self.config(review_id)).values["review_request"]
+                events.extend({"review_id": review_id, **event} for event in request["audit"])
             return sorted(events, key=lambda event: event["timestamp"])

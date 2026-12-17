@@ -2,6 +2,8 @@
 
 KnowledgeHub is a motor claims assistant built one day at a time. Day 32 builds the searchable document collection used by the later lessons.
 
+For a simple project overview and presentation flow, see the [presentation guide](presentation/README.md) and [presentation PDF](presentation/KnowledgeHub_Project_Presentation.pdf).
+
 ## Run the Streamlit workspace
 
 Complete the Python setup and document ingestion below, then keep two terminals open in the project folder. Use the same virtual environment in both.
@@ -18,13 +20,13 @@ Start Streamlit in the second terminal.
 python -m streamlit run streamlit_app.py
 ```
 
-Open **http://127.0.0.1:8501**. Try **Knowledge search** for a cited answer, or open **Claim assessment**, load **CLM-1004**, and run the assessment. Send it for review, switch to **Reviewer**, and open **Human review** to submit a decision and see the audit.
+Open **http://127.0.0.1:8501**. Try **Knowledge Chat** for a cited answer, or open **Claim assessment**, load **CLM-1004**, and run the assessment. Send it for review, switch to **Reviewer**, and open **Human review** to submit a decision and see the audit.
 
 The UI reads the two demo role keys from your local `.env`. They stay on the Python side of Streamlit. The local role switch is for the synthetic-data demo. If the API runs on a different port, set `KNOWLEDGEHUB_API_URL` in your local `.env` before launching the UI.
 
 ## Day 32 setup
 
-The project uses Python 3.10 or later. Select `.venv` as the Python interpreter and notebook kernel in VS Code.
+The project uses Python 3.10 or later. Select `.venv` as the Python interpreter in VS Code.
 
 ```sh
 python3 -m venv .venv
@@ -48,7 +50,7 @@ python scripts/ingest_all.py --verify
 
 The first run lists imported documents and errors. The second should report the existing files as skipped and show the same chunk count. The third starts a new process and reads one known chunk per source type. Use `python scripts/ingest_all.py --reindex POL-001` after updating one document.
 
-The pipeline uses pypdf, a recursive text splitter, Gemini text embeddings and persistent ChromaDB. Chroma stores the text, numerical embedding and source metadata together under IDs such as `POL-001-chunk-0`. The Day 32 notebook compares chunk sizes and explores local sentence embeddings. [Gemini embedding guide](https://ai.google.dev/gemini-api/docs/embeddings)
+The pipeline uses pypdf, a recursive text splitter, Gemini text embeddings and persistent ChromaDB. Chroma stores the text, numerical embedding and source metadata together under IDs such as `POL-001-chunk-0`. [Gemini embedding guide](https://ai.google.dev/gemini-api/docs/embeddings)
 
 Run the local checks with `python -m unittest discover -s tests -v`. They use a temporary store and test vectors, so they work before you add a key or document dates.
 
@@ -159,7 +161,7 @@ Switch authorization to the reviewer key and use `POST /reviews/{review_id}/deci
 
 This example uses the missing items already listed on the report. You can also pass `missing_items`. Use `approve` to approve progression to the next internal step. Use `override` with a new `recommendation` and a `reason` of at least 10 characters to change the recommendation. The review record keeps the original recommendation and the reviewer's change.
 
-While authorized as a reviewer, open `GET /cases/CLM-1003/audit` to see both events and their timestamps. The role key authorizes the decision and `reviewer_id` is a demo audit label. This workflow uses an in-memory checkpoint, so run the demo in one API process. Restarting or reloading the API clears its review requests and audit events. [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
+While authorized as a reviewer, open `GET /cases/CLM-1003/audit` to see both events and their timestamps. The role key authorizes the decision and `reviewer_id` is a demo audit label. This workflow stores its checkpoints and audit events in SQLite. Run the demo with one API process. [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
 
 [Day 37 presentation notes](day_documentation/Day_37.pdf)
 
@@ -179,7 +181,7 @@ The workflow reuses the Day 36 role-filtered BM25 evidence search. It checks cov
 
 Authorize in FastAPI and try `GET /claims/CLM-1004/assessment-stream`. Each server-sent event includes a step name, claim ID, execution ID, and timestamp. The final `completed` event carries the preliminary report. Try `CLM-9999` to see a `failed` event. Streaming an assessment does not create a review request. You can create one using the separate Day 37 submission endpoint.
 
-To test duplicate protection, submit the same claim twice through `POST /claims/{claim_id}/submit-for-review` and enter the same `idempotency-key` header in Swagger for both requests. You should get the same review ID. Use a different key for a new submission. The review and its key last for the lifetime of the API process.
+To test duplicate protection, submit the same claim twice through `POST /claims/{claim_id}/submit-for-review` and enter the same `idempotency-key` header in Swagger for both requests. You should get the same review ID. Use a different key for a new submission. SQLite stores the review and its idempotency key.
 
 Gemini requests time out after 15 seconds per attempt. Temporary failures receive up to two retries with short backoff. Local Chroma reads have a five-second wait limit. If answer generation is unavailable, the knowledge endpoint still returns the allowed citations. When embeddings are also unavailable, it uses BM25 to find those passages. [Google GenAI SDK timeout options](https://googleapis.github.io/python-genai/genai.html)
 
@@ -201,7 +203,7 @@ flowchart LR
     Graph --> Search
     Graph --> Tools["Python claim, coverage and estimate tools"]
     Tools --> Data["Synthetic JSON records"]
-    Graph --> Review["In-memory review and audit"]
+    Graph --> Review["SQLite review and audit"]
 ```
 
 ```mermaid
@@ -255,6 +257,27 @@ Use `--retry-unavailable storage/day_40_evaluation.json` with `--output storage/
 
 ### Local index care
 
-Use one API process for the demo. Review checkpoints and audit events clear on restart. The role keys are shared demo credentials and the reviewer ID in a decision is a demo label. The workflow always requires a human decision for claim progression. API logs include request IDs, status and timing.
+Use one API process for the demo. Review checkpoints and audit events survive a restart. The role keys are shared demo credentials and the reviewer ID in a decision is a demo label. The workflow always requires a human decision for claim progression. API logs include request IDs, status and timing.
 
 For a local Chroma backup, stop the API and copy the whole `storage/chroma_db/` directory. To rebuild after changing the embedding model or source corpus, stop the API, move that directory to a backup location, and run `python scripts/ingest_all.py` and then `python scripts/ingest_all.py --verify`. To retire synthetic data, remove its PDFs and metadata and rebuild the index. Clear its older index backups when you no longer need them. All generated reports and index files under `storage/` stay out of Git.
+
+
+## Knowledge Chat and checkpoint demo
+
+1. Open **Knowledge Chat**, then ask about `CLM-1003` and follow up with “What evidence is missing?” Follow up with “Which photos should I ask for?” Open **Agent and tool activity** to show the supervisor routing to the evidence agent and the tools it used.
+2. Ask “Was this policy active on the accident date?” to demonstrate the policy agent. Python still supplies the coverage result. Gemini explains it using the retrieved passages.
+3. In **Claim assessment**, open `CLM-1003` and send it for review. Copy the review ID. Switch to **Reviewer → Human review**, load the ID, and open **Workflow checkpoint**. The next step is `await_review`.
+4. Restart FastAPI, reload the same review ID, and check that the checkpoint ID is the same. Record **Request more information** and check that the next step reads **Finished**.
+5. Start a new **Knowledge Chat** for `CLM-1003` and ask “What did the reviewer request?” The saved case decision is available after the restart.
+
+The latest four chat turns are kept in API memory for each role, session, and claim. **Start new chat** uses a fresh session. SQLite stores review checkpoints and case history in `storage/reviews.sqlite3`. Earlier reviews created under the old in-memory setup cannot be migrated after they have been cleared.
+
+Run `python -m pytest -q` for agent routing, session isolation, tool failures, and the checkpoint restart test. The chat test questions are in `data/evaluation/claim_chat_questions.json`. [LangGraph checkpoints](https://docs.langchain.com/oss/python/langgraph/persistence)
+
+
+**Knowledge Chat examples**
+
+- “What photos are required after an accident?” searches the documents with citations. Open **Document search filters** to narrow the search.
+- “What’s the deductible on POLICY-5001?” opens the stored policy record.
+- “Show me the coverage rules” and “Show me the rate card” open those records.
+- Open CLM-1003 in Claim assessment, then return to Knowledge Chat as the officer and ask “What did the reviewer request?” The answer uses the latest saved case decision.

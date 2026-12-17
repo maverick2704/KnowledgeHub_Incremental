@@ -1,0 +1,6 @@
+[
+  {"question":"What evidence is missing for this claim?", "agent":"evidence"},
+  {"question":"Was this policy active on the accident date?", "agent":"policy"},
+  {"question":"Did the reviewer already request more information?", "agent":"history"},
+  {"question":"Which photos should I ask for?", "agent":"evidence"}
+]
