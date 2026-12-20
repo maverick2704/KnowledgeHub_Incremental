@@ -1,5 +1,4 @@
 from datetime import datetime
-import re
 from uuid import uuid4
 
 import streamlit as st
@@ -24,6 +23,11 @@ st.markdown("""
     }
     [data-testid="stMetricValue"] {font-size: 1.35rem;}
     [data-testid="stVerticalBlockBorderWrapper"] {border-radius: 12px;}
+    .st-key-login_intro .workspace-heading {padding: 2.25rem; margin-bottom: .4rem;}
+    .mailbox-label {
+        color: #12796c; text-transform: uppercase; letter-spacing: .12em;
+        font-size: .72rem; font-weight: 700; margin-bottom: .3rem;
+    }
     @media (max-width: 600px) {
         .block-container {padding-top: 4.25rem;}
         .workspace-heading {padding: 1.15rem;}
@@ -41,21 +45,23 @@ DECISION_LABELS = {
 }
 PAGES = {
     "Knowledge Chat": "Ask about claims, policy records, procedures, coverage rules, or repair rates.",
-    "Claim assessment": "Open a claim, check coverage, and prepare it for human review.",
-    "Human review": "Record the reviewer’s decision and inspect the case audit.",
+    "Claim assessment": "Browse the claim mailbox, run assessments, and see reviewer decisions.",
+    "Human review": "Open a submitted assessment, inspect its findings, and record a decision.",
+}
+REVIEW_STATUS = {
+    "pending_human_review": ("Awaiting review", "orange"),
+    "approved_for_progression": ("Approved for progression", "green"),
+    "recommendation_overridden": ("Recommendation overridden", "blue"),
+    "needs_information": ("More information requested", "orange"),
+}
+DEMO_ACCOUNTS = {
+    "officer": ("officer", "demo-officer", "Open claims, run assessments, and submit them for review."),
+    "reviewer": ("reviewer", "demo-reviewer", "Open the review queue and record a decision on each claim."),
 }
 
 
 def readable(value):
     return str(value).replace("_", " ").capitalize() if value else "Unavailable"
-
-
-def valid_claim(value):
-    claim_id = value.strip().upper()
-    if not re.fullmatch(r"CLM-[0-9]+", claim_id):
-        st.error("Enter a claim ID such as CLM-1004.")
-        return None
-    return claim_id
 
 
 def source_list(citations, passages=()):
@@ -207,74 +213,148 @@ def show_assessment(report):
         st.dataframe(report["trace"], hide_index=True, width="stretch")
 
 
-def claim_page(role):
-    key = f"claim_workspace_{role}"
-    with st.form("claim_lookup"):
-        entered = st.text_input("Claim ID", value="CLM-1004", max_chars=30)
-        opened = st.form_submit_button("Open claim", type="primary", icon=":material/folder_open:")
-    if opened:
-        st.session_state.pop(key, None)
-        claim_id = valid_claim(entered)
-        if claim_id:
+def review_badge(review):
+    if review:
+        label, color = REVIEW_STATUS[review["status"]]
+    else:
+        label, color = "Open for assessment", "green"
+    st.badge(label, color=color)
+
+
+def decision_details(decision):
+    if decision.get("reviewer_id"):
+        st.caption(f"Reviewer · {decision['reviewer_id']}")
+    if decision.get("reason"):
+        st.write(decision["reason"])
+    if decision.get("recommendation"):
+        st.markdown("**Reviewer recommendation**")
+        st.write(decision["recommendation"])
+    if decision.get("missing_items"):
+        st.markdown("**Requested information**")
+        for item in decision["missing_items"]:
+            st.write("• " + item.replace("_", " "))
+
+
+def reset_claims(role):
+    with st.popover("Reset claims", icon=":material/restart_alt:"):
+        st.write("Start a fresh demo round. Current requests and decisions will be archived, "
+                 "and every claim will be available for assessment again.")
+        if st.button("Confirm reset", type="primary"):
             try:
-                found = request("GET", f"/claims/{claim_id}", role)["claim"]
-                st.session_state[key] = {"claim": found, "submission_key": str(uuid4())}
-                st.session_state.setdefault("active_claims", {})[role] = claim_id
+                request("POST", "/claims/reset", role)
             except ApiError as error:
                 st.error(str(error))
-    workspace = st.session_state.get(key)
-    if not workspace:
-        st.caption("Enter any claim ID from CLM-1001 to CLM-1020. The new demo claims are CLM-1011 to CLM-1020.")
-        with st.expander("Demo claims to try"):
-            for claim_id, example in (
-                ("CLM-1011", "Active comprehensive policy, windscreen damage"),
-                ("CLM-1012", "Third-party-only policy, own-vehicle damage"),
-                ("CLM-1013", "Accidental damage with a missing close-up photo"),
-                ("CLM-1014", "Fire damage with authority evidence missing"),
-                ("CLM-1015", "Claim after policy expiry"),
-                ("CLM-1016", "Third-party-only policy, bumper damage"),
-                ("CLM-1017", "Claim after policy cancellation"),
-                ("CLM-1018", "Theft claim with missing documents"),
-                ("CLM-1019", "Engine failure with no collision reported"),
-                ("CLM-1020", "Accidental bumper damage with evidence recorded"),
-            ):
-                st.write(f"**{claim_id}** · {example}")
+            else:
+                st.session_state.pop("claim_workspace", None)
+                st.session_state["claim_notice"] = "Claims reset. All claims are available again."
+                st.rerun()
+
+
+def claim_page(role):
+    try:
+        claims = request("GET", "/claims", role)["claims"]
+    except ApiError as error:
+        st.error(str(error))
         return
 
-    claim = workspace["claim"]
-    claim_id = claim["claim_id"]
-    st.subheader(claim_id)
-    st.write(claim["reported_description"])
-    facts = st.columns(3)
-    facts[0].metric("Claim status", readable(claim["claim_status"]))
-    facts[1].metric("Policy", claim["policy_number"])
-    facts[2].metric("Incident date", claim["incident_date"])
+    notice = st.session_state.pop("claim_notice", None)
+    if notice:
+        st.success(notice)
 
-    if st.button("Run preliminary assessment", type="primary", icon=":material/fact_check:"):
-        workspace.pop("report", None)
+    workspace = st.session_state.get("claim_workspace")
+    if workspace:
+        claim = next((item for item in claims if item["claim_id"] == workspace["claim_id"]), None)
+        if claim:
+            claim_detail_page(role, claim, workspace)
+            return
+
+    main, actions = st.columns([4, 1])
+    with main:
+        st.markdown('<div class="mailbox-label">Claims mailbox</div>', unsafe_allow_html=True)
+        st.subheader("All claims")
+    with actions:
+        reset_claims(role)
+
+    pending = sum(
+        claim["review"] is not None and claim["review"]["status"] == "pending_human_review"
+        for claim in claims
+    )
+    available = sum(claim["review"] is None for claim in claims)
+    counts = st.columns(3)
+    counts[0].metric("Available", available)
+    counts[1].metric("Awaiting review", pending)
+    counts[2].metric("Decided", len(claims) - available - pending)
+
+    for start in range(0, len(claims), 3):
+        for column, claim in zip(st.columns(3), claims[start:start + 3]):
+            claim_id = claim["claim_id"]
+            with column, st.container(border=True):
+                review_badge(claim["review"])
+                st.markdown(f"**{claim_id}**")
+                st.write(readable(claim["damage_type"]))
+                st.caption(f"{claim['policy_number']} · {claim['incident_date']}")
+                label = "Open claim" if claim["review"] else "Open for assessment"
+                if st.button(label, key=f"open_{claim_id}", width="stretch",
+                             type="secondary" if claim["review"] else "primary"):
+                    st.session_state["claim_workspace"] = {
+                        "claim_id": claim_id, "submission_key": str(uuid4()),
+                    }
+                    st.session_state.setdefault("active_claims", {})[role] = claim_id
+                    st.rerun()
+
+
+def claim_detail_page(role, claim, workspace):
+    left, right = st.columns([4, 1])
+    if left.button("Back to all claims", icon=":material/arrow_back:"):
+        st.session_state.pop("claim_workspace", None)
+        st.rerun()
+    right.button("Refresh status", icon=":material/refresh:")
+
+    claim_id = claim["claim_id"]
+    review = claim["review"]
+    with st.container(border=True):
+        review_badge(review)
+        st.subheader(claim_id)
+        st.write(claim["reported_description"])
+        facts = st.columns(3)
+        facts[0].metric("Recorded claim status", readable(claim["claim_status"]))
+        facts[1].metric("Policy", claim["policy_number"])
+        facts[2].metric("Incident date", claim["incident_date"])
+
+    if review:
+        with st.container(border=True):
+            st.subheader("Human review")
+            st.info("This claim has already been sent for review.")
+            if review["reviewer_decision"]:
+                st.markdown(f"**Decision · {DECISION_LABELS[review['reviewer_decision']['decision']]}**")
+                decision_details(review["reviewer_decision"])
+            else:
+                st.write("Waiting for the reviewer to record a decision.")
+            st.caption(f"Review ID · {review['review_id']}")
+    elif st.button("Run preliminary assessment", type="primary", icon=":material/fact_check:"):
         workspace["report"] = run_assessment(claim_id, role)
+
     report = workspace.get("report")
     if report and "coverage_result" in report:
         show_assessment(report)
+
     actions = st.columns(2)
-    if actions[0].button("Send for human review", icon=":material/send:"):
+    if not review and actions[0].button("Send for human review", icon=":material/send:"):
         try:
             with st.spinner("Preparing review request…"):
-                review = request("POST", f"/claims/{claim_id}/submit-for-review", role,
-                                 headers={"Idempotency-Key": workspace["submission_key"]})
-            workspace["review_id"] = review["review_id"]
-            st.session_state["review_handoff"] = {"review_id": review["review_id"], "claim_id": claim_id}
+                request("POST", f"/claims/{claim_id}/submit-for-review", role,
+                        headers={"Idempotency-Key": workspace["submission_key"]})
+            st.session_state["claim_notice"] = f"{claim_id} was sent for human review."
+            st.rerun()
         except ApiError as error:
             st.error(str(error))
-    if actions[1].button("Find supporting excerpts", icon=":material/library_books:"):
+
+    if actions[1 if not review else 0].button("Find supporting excerpts", icon=":material/library_books:"):
         workspace.pop("research", None)
         try:
             workspace["research"] = request("POST", f"/claims/{claim_id}/evidence-research", role)
         except ApiError as error:
             st.error(str(error))
-    if workspace.get("review_id"):
-        st.success("Review request created. Open Human review with the reviewer role.")
-        st.code(workspace["review_id"], language=None)
     if "research" in workspace:
         research = workspace["research"]
         st.subheader("Research findings")
@@ -289,123 +369,167 @@ def claim_page(role):
 
 
 def review_page(role):
-    if role != "reviewer":
-        st.info("Switch to Reviewer in the sidebar to record a decision or read the audit.")
+    review_id = st.session_state.get("open_review_id")
+    if review_id:
+        review_detail_page(role, review_id)
         return
-    handoff = st.session_state.get("review_handoff", {})
-    review_id = st.text_input("Review ID", value=handoff.get("review_id", ""), max_chars=50).strip()
-    load_review = st.button("Load review", icon=":material/folder_open:")
-    if load_review or (review_id and review_id == handoff.get("review_id")
-                       and review_id != st.session_state.get("last_loaded_review")):
-        st.session_state.pop("review_preview", None)
-        st.session_state["last_loaded_review"] = review_id
-        if not re.fullmatch(r"[0-9a-fA-F-]{36}", review_id):
-            st.error("Paste the review ID returned when the claim was submitted.")
-        else:
-            try:
-                st.session_state["review_preview"] = request("GET", f"/reviews/{review_id}", role)
-                st.session_state["review_checkpoint"] = request("GET", f"/reviews/{review_id}/checkpoint", role)
-            except ApiError as error:
-                st.error(str(error))
 
-    preview = st.session_state.get("review_preview")
-    if preview and preview["review_id"] == review_id:
+    main, actions = st.columns([4, 1])
+    with main:
+        st.markdown('<div class="mailbox-label">Reviewer inbox</div>', unsafe_allow_html=True)
+        st.subheader("Pending reviews")
+    actions.button("Refresh queue", icon=":material/refresh:")
+    try:
+        pending = request("GET", "/reviews", role)["reviews"]
+    except ApiError as error:
+        st.error(str(error))
+        return
+    st.metric("Awaiting your decision", len(pending))
+    if not pending:
+        st.info("No claims are waiting for review. New submissions from the officer will appear here.",
+                icon=":material/inbox:")
+    for start in range(0, len(pending), 3):
+        for column, review in zip(st.columns(3), pending[start:start + 3]):
+            with column, st.container(border=True):
+                review_badge(review)
+                st.markdown(f"**{review['claim_id']}**")
+                if st.button("Open for review", key=review["review_id"], width="stretch", type="primary"):
+                    st.session_state["open_review_id"] = review["review_id"]
+                    st.session_state.setdefault("active_claims", {})[role] = review["claim_id"]
+                    st.rerun()
+
+
+def review_detail_page(role, review_id):
+    if st.button("Back to review queue", icon=":material/arrow_back:"):
+        st.session_state.pop("open_review_id", None)
+        st.rerun()
+
+    try:
+        review = request("GET", f"/reviews/{review_id}", role)
+    except ApiError as error:
+        st.info(str(error))
+        return
+    notice = st.session_state.pop("review_notice", None)
+    if notice:
+        st.success(notice)
+    with st.container(border=True):
+        review_badge(review)
+        st.subheader(review["claim_id"])
+        st.write(review["original_recommendation"])
+        st.caption(f"Review ID · {review_id}")
+
+    with st.expander("Read the submitted assessment", expanded=True):
+        show_assessment(review["preliminary_report"])
+
+    if review["status"] == "pending_human_review":
+        decision_form(role, review_id)
+    else:
         with st.container(border=True):
-            st.subheader(preview["claim_id"])
-            st.write(preview["original_recommendation"])
-            st.caption(f"Review status · {readable(preview['status'])}")
-        checkpoint = st.session_state.get("review_checkpoint")
-        if checkpoint and checkpoint["review_id"] == review_id:
-            with st.expander("Workflow checkpoint"):
-                st.code(checkpoint["checkpoint_id"], language=None)
-                st.write("Next step: " + (", ".join(checkpoint["next_steps"]) or "Finished"))
-        with st.expander("Read the submitted assessment"):
-            show_assessment(preview["preliminary_report"])
+            st.subheader("Recorded decision")
+            st.write(DECISION_LABELS[review["reviewer_decision"]["decision"]])
+            decision_details(review["reviewer_decision"])
 
-    decision = st.selectbox("Decision", list(DECISION_LABELS), format_func=DECISION_LABELS.get)
-    with st.form("review_decision"):
-        reviewer_id = st.text_input("Reviewer name or ID", value="demo-reviewer", max_chars=80)
-        reason = st.text_area("Reason", max_chars=1000)
-        recommendation = st.text_input("New recommendation", max_chars=1000) if decision == "override" else None
-        items = st.text_area("Missing items, one per line", placeholder="Leave blank to use the items already on the report."
-                             ) if decision == "request_more_information" else ""
-        submitted = st.form_submit_button("Record decision", type="primary", icon=":material/check_circle:")
+    with st.expander("Workflow checkpoint"):
+        try:
+            checkpoint = request("GET", f"/reviews/{review_id}/checkpoint", role)
+            st.code(checkpoint["checkpoint_id"], language=None)
+            st.write("Next step · " + (", ".join(checkpoint["next_steps"]) or "Finished"))
+        except ApiError as error:
+            st.info(str(error))
 
-    if submitted:
-        st.session_state.pop("review_result", None)
-        if not re.fullmatch(r"[0-9a-fA-F-]{36}", review_id.strip()):
-            st.error("Paste the review ID returned when the claim was submitted.")
-        elif not reviewer_id.strip():
-            st.error("Enter your reviewer name or ID.")
-        elif decision == "override" and (not recommendation.strip() or len(reason.strip()) < 10):
-            st.error("Enter a new recommendation and a reason of at least 10 characters.")
-        else:
-            body = {"decision": decision, "reviewer_id": reviewer_id.strip(), "reason": reason.strip() or None,
-                    "recommendation": recommendation, "missing_items": [line.strip() for line in items.splitlines() if line.strip()]}
-            try:
-                result = request("POST", f"/reviews/{review_id.strip()}/decision", role, body=body)
-                st.session_state["review_result"] = result
-                st.session_state["review_preview"] = result
-                st.session_state["review_checkpoint"] = request(
-                    "GET", f"/reviews/{review_id.strip()}/checkpoint", role,
-                )
-                st.session_state.pop("audit_result", None)
-                st.rerun()
-            except ApiError as error:
-                st.error(str(error))
-
-    result = st.session_state.get("review_result")
-    if result and result["review_id"] != review_id:
-        result = None
-    if result:
-        st.success(f"Decision recorded · {readable(result['status'])}")
-        with st.container(border=True):
-            st.write("Original recommendation")
-            st.caption(result["original_recommendation"])
-            if result["reviewer_decision"].get("recommendation"):
-                st.write("Reviewer recommendation")
-                st.caption(result["reviewer_decision"]["recommendation"])
-
-    st.subheader("Case audit")
-    with st.form("case_audit"):
-        default = result["claim_id"] if result else handoff.get("claim_id", "CLM-1004")
-        case = st.text_input("Case ID", value=default, max_chars=30)
-        audit_requested = st.form_submit_button("Load audit", icon=":material/history:")
-    if audit_requested:
-        st.session_state.pop("audit_result", None)
-        case_id = valid_claim(case)
-        if case_id:
-            try:
-                st.session_state["audit_result"] = request("GET", f"/cases/{case_id}/audit", role)
-            except ApiError as error:
-                st.error(str(error))
-    audit = st.session_state.get("audit_result")
-    if audit:
-        if audit["events"]:
-            st.caption(audit["case_id"])
+    with st.expander("Case audit"):
+        try:
+            audit = request("GET", f"/cases/{review['claim_id']}/audit", role)
             for event in reversed(audit["events"]):
                 with st.container(border=True):
-                    st.markdown(f"**{readable(event['event'])}**")
                     timestamp = datetime.fromisoformat(event["timestamp"]).strftime("%d %b %Y · %H:%M UTC")
+                    st.markdown(f"**{readable(event['event'])}**")
                     st.caption(f"{timestamp} · {readable(event.get('new_status'))}")
-                    if event.get("reviewer_id"):
-                        st.write(f"Reviewer: {event['reviewer_id']}")
-                    if event.get("reason"):
-                        st.write(event["reason"])
-                    if event.get("missing_items"):
-                        st.write("Missing items: " + ", ".join(
-                            item.replace("_", " ") for item in event["missing_items"]
-                        ))
-        else:
-            st.info(f"No audit events for {audit['case_id']} in this API session.")
+                    decision_details(event)
+        except ApiError as error:
+            st.info(str(error))
 
+
+def decision_form(role, review_id):
+    st.subheader("Give a decision")
+    decision = st.selectbox("Decision", list(DECISION_LABELS), format_func=DECISION_LABELS.get,
+                            key=f"decision_{review_id}")
+    with st.form(f"decision_form_{review_id}"):
+        reviewer_id = st.text_input("Reviewer name or ID", value="demo-reviewer", max_chars=80)
+        reason = st.text_area("Reason", max_chars=1000)
+        recommendation = ""
+        items = ""
+        if decision == "override":
+            recommendation = st.text_input("New recommendation", max_chars=1000)
+        if decision == "request_more_information":
+            items = st.text_area("Missing items, one per line",
+                                 placeholder="Leave blank to use the missing items on the report.")
+        if not st.form_submit_button("Record decision", type="primary", icon=":material/check_circle:"):
+            return
+
+    if not reviewer_id.strip():
+        st.error("Enter your reviewer name or ID.")
+        return
+    if decision == "override" and (not recommendation.strip() or len(reason.strip()) < 10):
+        st.error("Enter a new recommendation and a reason of at least 10 characters.")
+        return
+    body = {
+        "decision": decision, "reviewer_id": reviewer_id.strip(),
+        "reason": reason.strip() or None, "recommendation": recommendation.strip() or None,
+        "missing_items": [line.strip() for line in items.splitlines() if line.strip()],
+    }
+    try:
+        request("POST", f"/reviews/{review_id}/decision", role, body=body)
+    except ApiError as error:
+        st.error(str(error))
+    else:
+        st.session_state["review_notice"] = "Decision recorded. The officer can now see it on the claim."
+        st.rerun()
+
+
+def workspace_heading(title, description):
+    st.markdown(
+        f'<header class="workspace-heading"><h1>{title}</h1><p>{description}</p></header>',
+        unsafe_allow_html=True,
+    )
+
+
+def login_page():
+    with st.container(key="login_intro"):
+        workspace_heading("Welcome to KnowledgeHub",
+                          "Choose a demo account to open your motor claims workspace.")
+    st.caption("Use the demo username and password shown on the account card.")
+    for column, (role, account) in zip(st.columns(2), DEMO_ACCOUNTS.items()):
+        username, password, description = account
+        with column, st.form(f"login_{role}"):
+            st.subheader("Claims officer" if role == "officer" else "Claims reviewer")
+            st.write(description)
+            entered_user = st.text_input("Username")
+            entered_password = st.text_input("Password", type="password")
+            st.caption(f"Demo username · `{username}`")
+            st.caption(f"Demo password · `{password}`")
+            if st.form_submit_button(f"Log in as {role}", type="primary", width="stretch"):
+                if (entered_user.strip(), entered_password) == (username, password):
+                    st.session_state["signed_in_role"] = role
+                    st.rerun()
+                else:
+                    st.error("The username or password does not match this demo account.")
+
+
+role = st.session_state.get("signed_in_role")
+if role is None:
+    login_page()
+    st.stop()
 
 with st.sidebar:
     st.title("KnowledgeHub")
-    st.caption("Motor claims workspace")
-    page = st.radio("Workspace", list(PAGES))
-    role = st.radio("Demo role", ["officer", "reviewer"], format_func=str.capitalize, horizontal=True)
+    st.badge("Claims officer" if role == "officer" else "Claims reviewer", color="blue")
+    workflow_page = "Claim assessment" if role == "officer" else "Human review"
+    page = st.radio("Workspace", [workflow_page, "Knowledge Chat"])
     st.divider()
+    if st.button("Log out", icon=":material/logout:", width="stretch"):
+        st.session_state.clear()
+        st.rerun()
     try:
         request("GET", "/health")
         st.success("Knowledge base ready", icon=":material/check_circle:")
@@ -413,8 +537,5 @@ with st.sidebar:
         st.warning(str(error))
     st.caption("Fictional claims · local demo")
 
-st.markdown(
-    f'<header class="workspace-heading"><h1>{page}</h1><p>{PAGES[page]}</p></header>',
-    unsafe_allow_html=True,
-)
+workspace_heading(page, PAGES[page])
 {"Knowledge Chat": knowledge_chat_page, "Claim assessment": claim_page, "Human review": review_page}[page](role)

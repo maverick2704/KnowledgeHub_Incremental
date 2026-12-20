@@ -19,11 +19,12 @@ from ..services.reliability import DatabaseTimeout, GeminiUnavailable, read_data
 from ..rag.answers import ask_question
 from ..retrieval.filters import ACCESS_BY_ROLE
 from ..tools.claims import get_claim_details
+from ..tools.data import load_data
 from ..workflows.claim_assessment import assess_claim, initial_assessment
 from ..workflows.evidence_research import research_claim
 from ..workflows.progress import stream_assessment
-from ..workflows.review import IdempotencyConflict, ReviewDecision, ReviewStore
-from .access import get_role, require_reviewer
+from ..workflows.review import ClaimAlreadySubmitted, IdempotencyConflict, ReviewDecision, ReviewStore
+from .access import get_role, require_officer, require_reviewer
 
 
 app = FastAPI(title="KnowledgeHub")
@@ -118,6 +119,15 @@ class ClaimQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
 
 
+@app.get("/claims")
+def claim_mailbox(role: str = Depends(require_officer)):
+    by_claim = {review["claim_id"]: review for review in reviews.active_reviews()}
+    return {"claims": [
+        {**claim, "review": by_claim.get(claim["claim_id"])}
+        for claim in load_data("claims.json")
+    ]}
+
+
 @app.get("/claims/{claim_id}")
 def claim_details(claim_id: str, role: str = Depends(get_role)):
     try:
@@ -140,7 +150,7 @@ def claims_assistant(request: ClaimQuestion, role: str = Depends(get_role)):
 
 
 @app.post("/claims/{claim_id}/preliminary-assessment")
-def preliminary_assessment(claim_id: str, role: str = Depends(get_role)):
+def preliminary_assessment(claim_id: str, role: str = Depends(require_officer)):
     try:
         report = assess_claim(claim_id, role)
     except ValidationError as error:
@@ -154,20 +164,33 @@ DATABASE.parent.mkdir(parents=True, exist_ok=True)
 reviews = ReviewStore(DATABASE.parent / "reviews.sqlite3")
 
 
+@app.post("/claims/reset")
+def reset_claims(role: str = Depends(require_officer)):
+    return {"reset_reviews": reviews.reset()}
+
+
 @app.post("/claims/{claim_id}/submit-for-review", status_code=201)
 def submit_for_review(
-    claim_id: str, role: str = Depends(get_role),
+    claim_id: str, role: str = Depends(require_officer),
     idempotency_key: str | None = Header(default=None, min_length=1, max_length=128),
 ):
     try:
         review = reviews.submit(claim_id, role, idempotency_key)
-    except IdempotencyConflict as error:
+    except (ClaimAlreadySubmitted, IdempotencyConflict) as error:
         raise HTTPException(409, str(error)) from error
     except ValidationError as error:
         raise HTTPException(422, "Use a claim ID such as CLM-1004.") from error
     if review["status"] == "claim_not_found":
         return JSONResponse(status_code=404, content=review)
     return review
+
+
+@app.get("/reviews")
+def pending_reviews(role: str = Depends(require_reviewer)):
+    return {"reviews": [
+        review for review in reviews.active_reviews()
+        if review["status"] == "pending_human_review"
+    ]}
 
 
 @app.get("/reviews/{review_id}")
@@ -216,7 +239,7 @@ def evidence_research(claim_id: str, role: str = Depends(get_role)):
 
 
 @app.get("/claims/{claim_id}/assessment-stream")
-def assessment_stream(claim_id: str, role: str = Depends(get_role)):
+def assessment_stream(claim_id: str, role: str = Depends(require_officer)):
     try:
         state = initial_assessment(claim_id, role)
     except ValidationError as error:

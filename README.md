@@ -20,9 +20,16 @@ Start Streamlit in the second terminal.
 python -m streamlit run streamlit_app.py
 ```
 
-Open **http://127.0.0.1:8501**. Try **Knowledge Chat** for a cited answer, or open **Claim assessment**, load **CLM-1004**, and run the assessment. Send it for review, switch to **Reviewer**, and open **Human review** to submit a decision and see the audit.
+Open **http://127.0.0.1:8501** and sign in with one of the demo accounts shown on the screen.
 
-The UI reads the two demo role keys from your local `.env`. They stay on the Python side of Streamlit. The local role switch is for the synthetic-data demo. If the API runs on a different port, set `KNOWLEDGEHUB_API_URL` in your local `.env` before launching the UI.
+| Role | Username | Password |
+| --- | --- | --- |
+| Claims officer | `officer` | `demo-officer` |
+| Claims reviewer | `reviewer` | `demo-reviewer` |
+
+As the officer, open **Claim assessment**, choose **CLM-1004** from the mailbox, and send it for review. Log out and sign in as the reviewer. Open the claim from **Human review**, inspect the findings, and record a decision. The decision appears on the officer's claim card and in its details. Each claim can be submitted once per demo round. **Reset claims** archives the current reviews and opens every claim for a new round.
+
+Both accounts can use **Knowledge Chat**. The demo passwords are shown publicly on the login screen. Streamlit uses the separate API role keys from your local `.env`. If the API runs on a different port, set `KNOWLEDGEHUB_API_URL` before launching the UI.
 
 ## Day 32 setup
 
@@ -266,8 +273,8 @@ For a local Chroma backup, stop the API and copy the whole `storage/chroma_db/` 
 
 1. Open **Knowledge Chat**, then ask about `CLM-1003` and follow up with “What evidence is missing?” Follow up with “Which photos should I ask for?” Open **Agent and tool activity** to show the supervisor routing to the evidence agent and the tools it used.
 2. Ask “Was this policy active on the accident date?” to demonstrate the policy agent. Python still supplies the coverage result. Gemini explains it using the retrieved passages.
-3. In **Claim assessment**, open `CLM-1003` and send it for review. Copy the review ID. Switch to **Reviewer → Human review**, load the ID, and open **Workflow checkpoint**. The next step is `await_review`.
-4. Restart FastAPI, reload the same review ID, and check that the checkpoint ID is the same. Record **Request more information** and check that the next step reads **Finished**.
+3. As the officer, open `CLM-1003` from **Claim assessment** and send it for review. Sign in as the reviewer, open the claim from **Human review**, and expand **Workflow checkpoint**. The next step is `await_review`.
+4. Restart FastAPI, reopen the same claim from the review queue, and check that the checkpoint ID is the same. Record **Request more information** and check that the next step reads **Finished**.
 5. Start a new **Knowledge Chat** for `CLM-1003` and ask “What did the reviewer request?” The saved case decision is available after the restart.
 
 The latest four chat turns are kept in API memory for each role, session, and claim. **Start new chat** uses a fresh session. SQLite stores review checkpoints and case history in `storage/reviews.sqlite3`. Earlier reviews created under the old in-memory setup cannot be migrated after they have been cleared.

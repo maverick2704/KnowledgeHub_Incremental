@@ -128,6 +128,10 @@ class IdempotencyConflict(ValueError):
     pass
 
 
+class ClaimAlreadySubmitted(ValueError):
+    pass
+
+
 class ReviewStore:
     def __init__(self, path=":memory:"):
         self.connection = sqlite3.connect(path, check_same_thread=False)
@@ -135,14 +139,59 @@ class ReviewStore:
             CREATE TABLE IF NOT EXISTS review_index (
                 review_id TEXT PRIMARY KEY, claim_id TEXT NOT NULL,
                 role TEXT NOT NULL, idempotency_key TEXT,
+                active INTEGER NOT NULL DEFAULT 1,
                 UNIQUE (role, idempotency_key)
             )
         """)
+        with self.connection:
+            self.connection.execute("BEGIN IMMEDIATE")
+            columns = self.connection.execute("PRAGMA table_info(review_index)").fetchall()
+            if not any(column[1] == "active" for column in columns):
+                self.connection.execute("ALTER TABLE review_index ADD COLUMN active INTEGER NOT NULL DEFAULT 1")
+                # Older versions allowed duplicates and reviewer submissions.
+                self.connection.execute("""
+                    UPDATE review_index SET active = 0, idempotency_key = NULL
+                    WHERE rowid NOT IN (
+                        SELECT MAX(rowid) FROM review_index WHERE role = 'claims_officer' GROUP BY claim_id
+                    )
+                """)
+            self.connection.execute("""
+                CREATE UNIQUE INDEX IF NOT EXISTS one_active_review_per_claim
+                ON review_index (claim_id) WHERE active = 1
+            """)
         self.graph = build_review_graph(SqliteSaver(self.connection))
         self.lock = Lock()
 
+    def active_reviews(self):
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT review_id FROM review_index WHERE active = 1 ORDER BY rowid",
+            ).fetchall()
+            reviews = []
+            for (review_id,) in rows:
+                review = self.graph.get_state(self.config(review_id)).values["review_request"]
+                reviews.append({key: review.get(key) for key in (
+                    "review_id", "claim_id", "status", "reviewer_decision",
+                )})
+            return reviews
+
+    def reset(self):
+        """Start a fresh demo round while keeping archived checkpoints in SQLite."""
+        with self.lock, self.connection:
+            result = self.connection.execute(
+                "UPDATE review_index SET active = 0, idempotency_key = NULL WHERE active = 1",
+            )
+            return result.rowcount
+
+    def ensure_active(self, review_id):
+        if not self.connection.execute(
+            "SELECT 1 FROM review_index WHERE review_id = ? AND active = 1", (review_id,),
+        ).fetchone():
+            raise KeyError(review_id)
+
     def checkpoint(self, review_id):
         with self.lock:
+            self.ensure_active(review_id)
             snapshot = self.graph.get_state(self.config(review_id))
             if "review_request" not in snapshot.values:
                 raise KeyError(review_id)
@@ -156,7 +205,8 @@ class ReviewStore:
         with self.lock:
             if idempotency_key:
                 previous = self.connection.execute(
-                    "SELECT review_id, claim_id FROM review_index WHERE role = ? AND idempotency_key = ?",
+                    """SELECT review_id, claim_id FROM review_index
+                    WHERE role = ? AND idempotency_key = ? AND active = 1""",
                     (role, idempotency_key),
                 ).fetchone()
                 if previous:
@@ -165,24 +215,36 @@ class ReviewStore:
                         raise IdempotencyConflict("This idempotency key already belongs to another claim.")
                     return self.graph.get_state(self.config(review_id)).values["review_request"]
 
+            if self.connection.execute(
+                "SELECT 1 FROM review_index WHERE claim_id = ? AND active = 1", (claim_id,),
+            ).fetchone():
+                raise ClaimAlreadySubmitted("This claim has already been sent for human review.")
+
             assessment = run_assessment(claim_id, role)
             if assessment["status"] == "claim_not_found":
                 return assessment_response(assessment)
             review_id = str(uuid4())
             result = self.graph.invoke({"review_id": review_id, "assessment": assessment}, self.config(review_id))
-            with self.connection:
-                self.connection.execute(
-                    "INSERT INTO review_index VALUES (?, ?, ?, ?)",
-                    (review_id, claim_id, role, idempotency_key),
-                )
+            try:
+                with self.connection:
+                    self.connection.execute(
+                        """INSERT INTO review_index (review_id, claim_id, role, idempotency_key)
+                        VALUES (?, ?, ?, ?)""",
+                        (review_id, claim_id, role, idempotency_key),
+                    )
+            except sqlite3.IntegrityError as error:
+                self.graph.checkpointer.delete_thread(review_id)
+                raise ClaimAlreadySubmitted("A review was already submitted for this claim or request.") from error
             return result["review_request"]
 
     def get(self, review_id):
         with self.lock:
+            self.ensure_active(review_id)
             return self.graph.get_state(self.config(review_id)).values["review_request"]
 
     def decide(self, review_id, decision: ReviewDecision):
         with self.lock:
+            self.ensure_active(review_id)
             config = self.config(review_id)
             request = self.graph.get_state(config).values["review_request"]
             if request["status"] != "pending_human_review":
@@ -199,7 +261,7 @@ class ReviewStore:
         with self.lock:
             events = []
             rows = self.connection.execute(
-                "SELECT review_id FROM review_index WHERE claim_id = ?", (case_id,),
+                "SELECT review_id FROM review_index WHERE claim_id = ? AND active = 1", (case_id,),
             ).fetchall()
             for (review_id,) in rows:
                 request = self.graph.get_state(self.config(review_id)).values["review_request"]

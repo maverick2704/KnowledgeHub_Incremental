@@ -23,6 +23,10 @@ class Day37Test(unittest.TestCase):
         client = TestClient(app)
         with patch("knowledgehub.api.main.reviews", store), \
              patch("knowledgehub.api.access.get_setting", side_effect=keys.__getitem__):
+            self.assertEqual(client.get("/reviews", headers=reviewer).json()["reviews"], [])
+            self.assertEqual(client.get("/claims", headers=reviewer).status_code, 403)
+            self.assertEqual(client.post("/claims/reset", headers=reviewer).status_code, 403)
+            self.assertEqual(client.post("/claims/CLM-1003/submit-for-review", headers=reviewer).status_code, 403)
             submission = client.post("/claims/CLM-1003/submit-for-review", headers=officer)
             self.assertEqual(submission.status_code, 201)
             first = submission.json()
@@ -39,6 +43,8 @@ class Day37Test(unittest.TestCase):
             self.assertEqual(findings["policy"]["policy_number"], "POLICY-5003")
 
             second = client.post("/claims/CLM-1004/submit-for-review", headers=officer).json()
+            pending = client.get("/reviews", headers=reviewer).json()["reviews"]
+            self.assertEqual([item["claim_id"] for item in pending], ["CLM-1003", "CLM-1004"])
             second_path = f"/reviews/{second['review_id']}/decision"
             request = {"decision": "request_more_information", "reviewer_id": "reviewer-01"}
             first_path = f"/reviews/{first_id}/decision"
@@ -59,7 +65,9 @@ class Day37Test(unittest.TestCase):
             self.assertEqual(result["reviewer_decision"]["recommendation"], override["recommendation"])
             self.assertEqual(client.post(second_path, json=override, headers=reviewer).status_code, 409)
 
-            third = client.post("/claims/CLM-1004/submit-for-review", headers=officer).json()
+            duplicate = client.post("/claims/CLM-1004/submit-for-review", headers=officer)
+            self.assertEqual(duplicate.status_code, 409)
+            third = client.post("/claims/CLM-1001/submit-for-review", headers=officer).json()
             approval = client.post(f"/reviews/{third['review_id']}/decision", headers=reviewer,
                                    json={"decision": "approve", "reviewer_id": "reviewer-02"}).json()
             self.assertEqual(approval["status"], "approved_for_progression")
@@ -69,3 +77,15 @@ class Day37Test(unittest.TestCase):
             self.assertEqual(events[1]["old_status"], "pending_human_review")
             self.assertEqual(events[1]["new_status"], "needs_information")
             self.assertEqual(events[1]["review_id"], first_id)
+            claims = client.get("/claims", headers=officer).json()["claims"]
+            decided = next(item["review"] for item in claims if item["claim_id"] == "CLM-1003")
+            self.assertEqual(decided["reviewer_decision"]["decision"], "request_more_information")
+            self.assertEqual(client.get("/reviews", headers=reviewer).json()["reviews"], [])
+
+            self.assertEqual(client.post("/claims/reset", headers=officer).json()["reset_reviews"], 3)
+            claims = client.get("/claims", headers=officer).json()["claims"]
+            self.assertTrue(all(item["review"] is None for item in claims))
+            self.assertEqual(client.get(f"/reviews/{first_id}", headers=reviewer).status_code, 404)
+            reopened = client.post("/claims/CLM-1003/submit-for-review", headers=officer)
+            self.assertEqual(reopened.status_code, 201)
+            self.assertNotEqual(reopened.json()["review_id"], first_id)

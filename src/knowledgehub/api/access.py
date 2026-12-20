@@ -25,3 +25,9 @@ def require_reviewer(role: str = Depends(get_role)):
     if role != "claims_reviewer":
         raise HTTPException(403, "A reviewer key is required.")
     return role
+
+
+def require_officer(role: str = Depends(get_role)):
+    if role != "claims_officer":
+        raise HTTPException(403, "An officer key is required.")
+    return role
