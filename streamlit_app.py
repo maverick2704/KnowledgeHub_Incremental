@@ -41,7 +41,7 @@ SOURCE_LABELS = {"policy": "Policies", "sop": "Procedures", "historical_claim": 
 DECISION_LABELS = {
     "approve": "Approve progression",
     "request_more_information": "Request more information",
-    "override": "Override recommendation",
+    "reject": "Reject claim",
 }
 PAGES = {
     "Knowledge Chat": "Ask about claims, policy records, procedures, coverage rules, or repair rates.",
@@ -51,6 +51,7 @@ PAGES = {
 REVIEW_STATUS = {
     "pending_human_review": ("Awaiting review", "orange"),
     "approved_for_progression": ("Approved for progression", "green"),
+    "rejected": ("Claim rejected", "red"),
     "recommendation_overridden": ("Recommendation overridden", "blue"),
     "needs_information": ("More information requested", "orange"),
 }
@@ -62,6 +63,11 @@ DEMO_ACCOUNTS = {
 
 def readable(value):
     return str(value).replace("_", " ").capitalize() if value else "Unavailable"
+
+
+def decision_label(value):
+    # Existing review history can still contain the previous override decision.
+    return DECISION_LABELS.get(value, readable(value))
 
 
 def source_list(citations, passages=()):
@@ -326,7 +332,7 @@ def claim_detail_page(role, claim, workspace):
             st.subheader("Human review")
             st.info("This claim has already been sent for review.")
             if review["reviewer_decision"]:
-                st.markdown(f"**Decision · {DECISION_LABELS[review['reviewer_decision']['decision']]}**")
+                st.markdown(f"**Decision · {decision_label(review['reviewer_decision']['decision'])}**")
                 decision_details(review["reviewer_decision"])
             else:
                 st.write("Waiting for the reviewer to record a decision.")
@@ -426,7 +432,7 @@ def review_detail_page(role, review_id):
     else:
         with st.container(border=True):
             st.subheader("Recorded decision")
-            st.write(DECISION_LABELS[review["reviewer_decision"]["decision"]])
+            st.write(decision_label(review["reviewer_decision"]["decision"]))
             decision_details(review["reviewer_decision"])
 
     with st.expander("Workflow checkpoint"):
@@ -457,10 +463,7 @@ def decision_form(role, review_id):
     with st.form(f"decision_form_{review_id}"):
         reviewer_id = st.text_input("Reviewer name or ID", value="demo-reviewer", max_chars=80)
         reason = st.text_area("Reason", max_chars=1000)
-        recommendation = ""
         items = ""
-        if decision == "override":
-            recommendation = st.text_input("New recommendation", max_chars=1000)
         if decision == "request_more_information":
             items = st.text_area("Missing items, one per line",
                                  placeholder="Leave blank to use the missing items on the report.")
@@ -470,12 +473,9 @@ def decision_form(role, review_id):
     if not reviewer_id.strip():
         st.error("Enter your reviewer name or ID.")
         return
-    if decision == "override" and (not recommendation.strip() or len(reason.strip()) < 10):
-        st.error("Enter a new recommendation and a reason of at least 10 characters.")
-        return
     body = {
         "decision": decision, "reviewer_id": reviewer_id.strip(),
-        "reason": reason.strip() or None, "recommendation": recommendation.strip() or None,
+        "reason": reason.strip() or None,
         "missing_items": [line.strip() for line in items.splitlines() if line.strip()],
     }
     try:

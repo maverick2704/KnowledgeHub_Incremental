@@ -16,7 +16,7 @@ from .claim_assessment import AssessmentState, assessment_response, run_assessme
 class ReviewDecision(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
-    decision: Literal["approve", "override", "request_more_information"]
+    decision: Literal["approve", "reject", "request_more_information"]
     reviewer_id: str = Field(min_length=1, max_length=80)
     reason: str | None = Field(default=None, max_length=1000)
     recommendation: str | None = Field(default=None, max_length=1000)
@@ -24,9 +24,6 @@ class ReviewDecision(BaseModel):
 
     @model_validator(mode="after")
     def validate_decision(self):
-        if self.decision == "override":
-            if not self.reason or len(self.reason) < 10 or not self.recommendation:
-                raise ValueError("An override needs a new recommendation and a reason of at least 10 characters.")
         if any(not item.strip() for item in self.missing_items):
             raise ValueError("Missing evidence items must contain text.")
         return self
@@ -93,6 +90,7 @@ def apply_decision(state: ReviewState):
     decision = review["decision"]
     status = {
         "approve": "approved_for_progression",
+        "reject": "rejected",
         "override": "recommendation_overridden",
         "request_more_information": "needs_information",
     }[decision]

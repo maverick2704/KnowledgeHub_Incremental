@@ -28,13 +28,12 @@ def main():
         assert report["specialist_findings"]["evidence"]["required_evidence"]
 
         decision = client.post(f'/reviews/{review["review_id"]}/decision', headers=reviewer, json={
-            "decision": "override",
+            "decision": "reject",
             "reviewer_id": "demo-reviewer",
-            "recommendation": "Verify close-up photos before arranging inspection.",
-            "reason": "Only a front-view photo is confirmed in the claim record.",
+            "reason": "Rejected for this synthetic demonstration after reviewing the supporting evidence.",
         }).raise_for_status().json()
         audit = client.get(f"/cases/{claim_id}/audit", headers=reviewer).raise_for_status().json()
-        assert decision["status"] == "recommendation_overridden"
+        assert decision["status"] == "rejected"
         assert decision["original_recommendation"] == review["original_recommendation"]
         assert [event["event"] for event in audit["events"]] == ["submitted_for_review", "review_decision_recorded"]
         print(json.dumps({
@@ -43,7 +42,7 @@ def main():
             "citations": report["citations"], "trace": [step["node"] for step in report["trace"]],
             "review_status": [review["status"], decision["status"]],
             "original_recommendation": decision["original_recommendation"],
-            "reviewer_recommendation": decision["reviewer_decision"]["recommendation"],
+            "reviewer_reason": decision["reviewer_decision"]["reason"],
             "audit": audit["events"],
         }, indent=2))
 

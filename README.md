@@ -166,7 +166,7 @@ Switch authorization to the reviewer key and use `POST /reviews/{review_id}/deci
 }
 ```
 
-This example uses the missing items already listed on the report. You can also pass `missing_items`. Use `approve` to approve progression to the next internal step. Use `override` with a new `recommendation` and a `reason` of at least 10 characters to change the recommendation. The review record keeps the original recommendation and the reviewer's change.
+This example uses the missing items already listed on the report. You can also pass `missing_items`. Use `approve` to approve progression to the next internal step. Use `reject` to reject the claim, with an optional `reason`. The review record keeps the original assessment and the reviewer's decision.
 
 While authorized as a reviewer, open `GET /cases/CLM-1003/audit` to see both events and their timestamps. The role key authorizes the decision and `reviewer_id` is a demo audit label. This workflow stores its checkpoints and audit events in SQLite. Run the demo with one API process. [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
 
@@ -247,7 +247,7 @@ sequenceDiagram
 1. Show the 19-document index using `python scripts/ingest_all.py --verify`.
 2. Ask a policy question and show its citations. Try one unanswerable question and show abstention if Gemini is available.
 3. Open `CLM-1004`. Show the coverage outcome, cited policy and SOP passages, and INR 29,500 estimate.
-4. Submit the claim as an officer. Switch to the reviewer key, override the recommendation with a reason, and show both recommendations in the audit.
+4. Submit the claim as an officer. Switch to the reviewer key, reject the claim with a reason, and show the decision in the audit.
 5. Show a progress stream and the Day 40 evaluation baseline.
 
 Run the same officer-to-reviewer scenario automatically with `python scripts/demo_day_40.py`. Run regressions with `python -m unittest discover -s tests -v`.

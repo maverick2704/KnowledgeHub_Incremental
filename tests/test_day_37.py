@@ -58,12 +58,13 @@ class Day37Test(unittest.TestCase):
             override = {"decision": "override", "reviewer_id": "reviewer-01",
                         "recommendation": "Schedule a second inspection."}
             self.assertEqual(client.post(second_path, json=override, headers=reviewer).status_code, 422)
-            override["reason"] = "The inspection photographs need a second assessment."
-            result = client.post(second_path, json=override, headers=reviewer).json()
-            self.assertEqual(result["status"], "recommendation_overridden")
+            rejection = {"decision": "reject", "reviewer_id": "reviewer-01"}
+            result = client.post(second_path, json=rejection, headers=reviewer).json()
+            self.assertEqual(result["status"], "rejected")
             self.assertEqual(result["original_recommendation"], second["original_recommendation"])
-            self.assertEqual(result["reviewer_decision"]["recommendation"], override["recommendation"])
-            self.assertEqual(client.post(second_path, json=override, headers=reviewer).status_code, 409)
+            self.assertEqual(result["reviewer_decision"]["decision"], "reject")
+            self.assertIsNone(result["reviewer_decision"]["recommendation"])
+            self.assertEqual(client.post(second_path, json=rejection, headers=reviewer).status_code, 409)
 
             duplicate = client.post("/claims/CLM-1004/submit-for-review", headers=officer)
             self.assertEqual(duplicate.status_code, 409)
